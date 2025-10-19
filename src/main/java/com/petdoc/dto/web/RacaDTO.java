@@ -1,4 +1,4 @@
-package com.petdoc.dto;
+package com.petdoc.dto.web;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public record RacaDTO(

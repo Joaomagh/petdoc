@@ -1,4 +1,4 @@
-package com.petdoc.controller.api;
+package com.petdoc.controller.rest;
 
 import com.petdoc.model.Pet;
 import com.petdoc.service.PetService;

@@ -1,6 +1,6 @@
-package com.petdoc.controller;
+package com.petdoc.controller.web;
 
-import com.petdoc.dto.TutorCadastroDTO;
+import com.petdoc.dto.web.TutorCadastroDTO;
 import com.petdoc.service.TutorService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;

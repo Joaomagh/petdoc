@@ -1,38 +1,32 @@
 package com.petdoc.service;
 
-import com.petdoc.dto.VacinaCadastroDTO;
+import com.petdoc.dto.web.VacinaCadastroDTO;
 import com.petdoc.model.Pet;
 import com.petdoc.model.Vacina;
-import com.petdoc.repository.PetRepository;
 import com.petdoc.repository.VacinaRepository;
-import jakarta.persistence.EntityNotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class VacinaService {
 
-    @Autowired
-    private VacinaRepository vacinaRepository;
+    private final VacinaRepository vacinaRepository;
+    private final PetService petService;
 
-    @Autowired
-    private PetRepository petRepository; // Precisamos dele para buscar o pet
+    public VacinaService(VacinaRepository vacinaRepository, PetService petService) {
+        this.vacinaRepository = vacinaRepository;
+        this.petService = petService;
+    }
 
+    @Transactional
     public void cadastrar(VacinaCadastroDTO dados) {
-        // Busca a entidade Pet no banco usando o ID que veio do DTO
-        Pet pet = petRepository.findById(dados.petId())
-                .orElseThrow(() -> new EntityNotFoundException("Pet não encontrado!"));
-
-        // Cria um novo objeto Vacina vazio
+        Pet pet = petService.buscarPetPorId(dados.petId());
         Vacina novaVacina = new Vacina();
-
-        // Preenche o objeto com os dados do DTO
         novaVacina.setNomeVacina(dados.nomeVacina());
         novaVacina.setDataAplicacao(dados.dataAplicacao());
         novaVacina.setDataReforco(dados.dataReforco());
-        novaVacina.setPet(pet); // Associa o objeto Pet completo
+        novaVacina.setPet(pet);
 
-        // Manda o repositório salvar a nova vacina no banco
         vacinaRepository.save(novaVacina);
     }
 }

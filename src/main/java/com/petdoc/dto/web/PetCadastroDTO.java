@@ -1,4 +1,4 @@
-package com.petdoc.dto;
+package com.petdoc.dto.web;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
