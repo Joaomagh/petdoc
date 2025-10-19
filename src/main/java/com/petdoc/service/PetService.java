@@ -1,6 +1,6 @@
 package com.petdoc.service;
 
-import com.petdoc.dto.PetCadastroDTO;
+import com.petdoc.dto.web.PetCadastroDTO;
 import com.petdoc.model.Pet;
 import com.petdoc.model.Tutor;
 import com.petdoc.repository.PetRepository;

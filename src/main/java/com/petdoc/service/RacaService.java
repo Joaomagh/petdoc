@@ -1,6 +1,6 @@
 package com.petdoc.service;
 
-import com.petdoc.dto.RacaDTO;
+import com.petdoc.dto.web.RacaDTO;
 import com.petdoc.repository.RacaRepository;
 import org.springframework.stereotype.Service;
 
