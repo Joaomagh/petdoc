@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout(pageTitle='Detalhes do Pet', content=~{::content})}">
+<head>
+</head>
+<body>
+
+<section th:fragment="content">
+
+    <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${sucesso}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${erro}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${erro}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/dashboard}">Dashboard</a></li>
+            <li class="breadcrumb-item active" aria-current="page" th:text="${pet.nome}">Nome do Pet</li>
+        </ol>
+    </nav>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title" th:text="${pet.nome}">Nome do Pet</h2>
+            <h5 class="card-subtitle mb-2 text-muted" th:text="${pet.especie} + ' • ' + ${pet.raca}">Espécie - Raça</h5>
+            <p class="card-text" th:if="${pet.dataNascimento != null}">
+                <strong>Nascimento:</strong>
+                <span th:text="${#temporals.format(pet.dataNascimento, 'dd/MM/yyyy')}">dd/mm/yyyy</span>
+                (<span th:text="${pet.getIdadeFormatada()}"></span>)
+            </p>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h4">Histórico de Vacinas</h2>
+        <a th:href="@{/pets/{id}/vacinas/nova(id=${pet.id})}" class="btn btn-primary">
+            + Adicionar Vacina
+        </a>
+    </div>
+
+    <div th:if="${#lists.isEmpty(vacinas)}" class="text-center p-5 border rounded bg-white">
+        <p class="lead text-muted">Este pet ainda não possui vacinas cadastradas.</p>
+    </div>
+
+    <div class="card" th:unless="${#lists.isEmpty(vacinas)}">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th scope="col">Vacina</th>
+                    <th scope="col">Data de Aplicação</th>
+                    <th scope="col">Data do Reforço</th>
+                    <th scope="col">Ações</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="vacina : ${vacinas}">
+                    <td th:text="${vacina.nomeVacina}">Nome da Vacina</td>
+                    <td th:text="${#temporals.format(vacina.dataAplicacao, 'dd/MM/yyyy')}">dd/mm/yyyy</td>
+                    <td th:text="${vacina.dataReforco != null} ? ${#temporals.format(vacina.dataReforco, 'dd/MM/yyyy')} : 'N/A'">dd/mm/yyyy</td>
+                    <td>
+                        <a th:href="@{/pets/{petId}/vacinas/{vacinaId}/editar(petId=${pet.id}, vacinaId=${vacina.id})}" class="btn btn-sm btn-outline-secondary">Editar</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+
+</body>
+</html>
