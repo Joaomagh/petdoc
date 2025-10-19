@@ -1,4 +1,4 @@
-package com.petdoc.controller;
+package com.petdoc.controller.web;
 
 import com.petdoc.service.TutorService;
 import org.springframework.stereotype.Controller;

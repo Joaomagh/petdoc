@@ -1,6 +1,6 @@
-package com.petdoc.controller;
+package com.petdoc.controller.web;
 
-import com.petdoc.dto.PetCadastroDTO;
+import com.petdoc.dto.web.PetCadastroDTO;
 import com.petdoc.model.Pet;
 import com.petdoc.service.PetService;
 import org.springframework.stereotype.Controller;

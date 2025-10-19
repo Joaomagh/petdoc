@@ -1,6 +1,6 @@
-package com.petdoc.controller.api;
+package com.petdoc.controller.rest;
 
-import com.petdoc.dto.RacaDTO;
+import com.petdoc.dto.web.RacaDTO;
 import com.petdoc.service.RacaService;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
