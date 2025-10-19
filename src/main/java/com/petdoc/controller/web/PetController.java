@@ -2,7 +2,9 @@ package com.petdoc.controller.web;
 
 import com.petdoc.dto.web.PetCadastroDTO;
 import com.petdoc.model.Pet;
+import com.petdoc.model.Vacina;
 import com.petdoc.service.PetService;
+import com.petdoc.service.VacinaService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -10,14 +12,18 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.List;
+
 @Controller
-@RequestMapping("/pets") // Define que todas as URLs deste controller começarão com /pets
+@RequestMapping("/pets")
 public class PetController {
 
     private final PetService petService;
+    private final VacinaService vacinaService;
 
-    public PetController(PetService petService) {
+    public PetController(PetService petService, VacinaService vacinaService) {
         this.petService = petService;
+        this.vacinaService = vacinaService;
     }
 
     /**
@@ -26,9 +32,7 @@ public class PetController {
      */
     @GetMapping("/novo")
     public String exibirFormularioCadastro(Model model) {
-        // Envia um objeto DTO vazio para o formulário ser preenchido
         model.addAttribute("petDTO", new PetCadastroDTO(null, null, null, null));
-        // Sinaliza que o formulário está em modo de "criação"
         model.addAttribute("isEditMode", false);
         return "pets/pet-form";
     }
@@ -42,8 +46,7 @@ public class PetController {
                                 BindingResult bindingResult,
                                 RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
-            // Se houver erros de validação, retorna para o formulário
-            return "pets/pet-form";
+            return "pets/pet-form"; // Tendo erros de validação, retorna ao formulário
         }
         petService.salvarPet(petDTO);
         redirectAttributes.addFlashAttribute("sucesso", "Pet cadastrado com sucesso!");
@@ -57,12 +60,12 @@ public class PetController {
     @GetMapping("/{id}/editar")
     public String exibirFormularioEdicao(@PathVariable Long id, Model model) {
         Pet pet = petService.buscarPetPorId(id);
-        // Converte a entidade de volta para um DTO para preencher o formulário
+        // Aqui converte a entidade de volta para um DTO para preencher o formulário
         PetCadastroDTO petDTO = new PetCadastroDTO(pet.getNome(), pet.getEspecie(), pet.getRaca(), pet.getDataNascimento());
 
         model.addAttribute("petDTO", petDTO);
-        model.addAttribute("petId", id); // Envia o ID para a action do formulário de edição
-        model.addAttribute("isEditMode", true); // Sinaliza que o formulário está em modo de "edição"
+        model.addAttribute("petId", id);
+        model.addAttribute("isEditMode", true);
 
         return "pets/pet-form";
     }
@@ -77,8 +80,7 @@ public class PetController {
                                BindingResult bindingResult,
                                RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
-            // Se houver erros, retorna para o formulário de edição
-            redirectAttributes.addFlashAttribute("petId", id); // Reenvia o ID em caso de erro
+            redirectAttributes.addFlashAttribute("petId", id);
             return "pets/pet-form";
         }
         petService.atualizarPet(id, petDTO);
@@ -96,9 +98,19 @@ public class PetController {
             petService.excluirPet(id);
             redirectAttributes.addFlashAttribute("sucesso", "Pet excluído com sucesso.");
         } catch (Exception e) {
-            // Captura qualquer erro (ex: pet não encontrado, falha de permissão)
             redirectAttributes.addFlashAttribute("erro", "Erro ao excluir o pet: " + e.getMessage());
         }
         return "redirect:/dashboard";
+    }
+
+    @GetMapping("/{id}")
+    public String exibirDetalhesDoPet(@PathVariable Long id, Model model) {
+
+        Pet pet = petService.buscarPetPorId(id);
+        List<Vacina> vacinas = vacinaService.listarVacinasPorPet(id);
+
+        model.addAttribute("pet", pet);
+        model.addAttribute("vacinas", vacinas);
+        return "pets/pet-detalhes";
     }
 }

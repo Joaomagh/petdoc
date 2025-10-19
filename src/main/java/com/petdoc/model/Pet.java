@@ -3,6 +3,7 @@ package com.petdoc.model;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
+import java.time.Period;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -42,4 +43,29 @@ public class Pet {
     @JsonManagedReference
     @OneToMany(mappedBy = "pet", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Vacina> vacinas;
+
+    @Transient
+    public String getIdadeFormatada() {
+        if (this.dataNascimento == null) {
+            return "Idade desconhecida";
+        }
+
+        Period periodo = Period.between(this.dataNascimento, LocalDate.now());
+        int anos = periodo.getYears();
+        int meses = periodo.getMonths();
+
+        if (anos > 0) {
+            if (meses > 0) {
+                return String.format("%d %s e %d %s",
+                        anos, (anos == 1 ? "ano" : "anos"),
+                        meses, (meses == 1 ? "mês" : "meses"));
+            } else {
+                return String.format("%d %s", anos, (anos == 1 ? "ano" : "anos"));
+            }
+        } else if (meses > 0) {
+            return String.format("%d %s", meses, (meses == 1 ? "mês" : "meses"));
+        } else {
+            return "Menos de 1 mês";
+        }
+    }
 }
