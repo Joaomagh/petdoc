@@ -1,6 +1,6 @@
 package com.petdoc.service;
 
-import com.petdoc.dto.TutorCadastroDTO;
+import com.petdoc.dto.web.TutorCadastroDTO;
 import com.petdoc.model.Tutor;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
