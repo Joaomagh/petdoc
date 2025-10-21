@@ -1,5 +1,11 @@
 # Arquivos de Configuração e Segredos
 .env
+*.properties
+
+# Não ignorar arquivos de configuração de exemplo
+!application.properties
+!src/main/resources/application-dev.properties.example
+!application-prod.properties.example
 
 # Arquivos de Build e Log do Maven
 /target/

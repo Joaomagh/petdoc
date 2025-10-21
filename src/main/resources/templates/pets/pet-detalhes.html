@@ -54,16 +54,23 @@
                     <th scope="col">Vacina</th>
                     <th scope="col">Data de Aplicação</th>
                     <th scope="col">Data do Reforço</th>
-                    <th scope="col">Ações</th>
-                </tr>
+                    <th scope="col">Ações</th> </tr>
                 </thead>
                 <tbody>
                 <tr th:each="vacina : ${vacinas}">
                     <td th:text="${vacina.nomeVacina}">Nome da Vacina</td>
                     <td th:text="${#temporals.format(vacina.dataAplicacao, 'dd/MM/yyyy')}">dd/mm/yyyy</td>
                     <td th:text="${vacina.dataReforco != null} ? ${#temporals.format(vacina.dataReforco, 'dd/MM/yyyy')} : 'N/A'">dd/mm/yyyy</td>
+
                     <td>
                         <a th:href="@{/pets/{petId}/vacinas/{vacinaId}/editar(petId=${pet.id}, vacinaId=${vacina.id})}" class="btn btn-sm btn-outline-secondary">Editar</a>
+
+                        <form th:action="@{/pets/{petId}/vacinas/{vacinaId}/excluir(petId=${pet.id}, vacinaId=${vacina.id})}"
+                              method="post"
+                              class="d-inline ms-1"
+                              onsubmit="return confirm('Tem certeza que deseja excluir este registro de vacina?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                        </form>
                     </td>
                 </tr>
                 </tbody>
