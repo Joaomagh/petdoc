@@ -4,7 +4,7 @@
 
 # Não ignorar arquivos de configuração de exemplo
 !application.properties
-!application-dev.properties.example
+!src/main/resources/application-dev.properties.example
 !application-prod.properties.example
 
 # Arquivos de Build e Log do Maven
