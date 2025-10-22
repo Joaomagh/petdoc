@@ -2,22 +2,11 @@
 const DashboardComponent = {
     name: 'DashboardComponent',
     template: `
-    <div class="dashboard-container">
-      <!-- Header do Dashboard -->
-      <header class="dashboard-header">
-        <div class="dashboard-title">
-          <div>
-            <h1>Meus Pets</h1>
-            <p class="user-greeting">Olá, <strong>{{ dashboard.tutorNome }}</strong>! Gerencie seus pets aqui.</p>
-          </div>
-        </div>
-        <div class="header-actions">
-          <button @click="logout" class="btn-logout">
-            <i class="fas fa-sign-out-alt"></i>
-            Sair
-          </button>
-        </div>
-      </header>
+    <div>
+      <!-- Header Reutilizável -->
+      <header-component :tutor-nome="dashboard.tutorNome"></header-component>
+      
+      <div class="dashboard-container main-content">
 
       <!-- Alertas -->
       <transition name="slide-fade">
@@ -239,8 +228,16 @@ const DashboardComponent = {
           </div>
         </div>
       </transition>
+      </div>
+      
+      <!-- Footer Reutilizável -->
+      <footer-component></footer-component>
     </div>
   `,
+    components: {
+        'header-component': HeaderComponent,
+        'footer-component': FooterComponent
+    },
     data() {
         return {
             dashboard: {

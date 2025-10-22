@@ -1,0 +1,296 @@
+// Componente Vue.js para Detalhes do Pet
+const PetDetalhesComponent = {
+    name: 'PetDetalhesComponent',
+    template: `
+    <div>
+      <!-- Header Reutilizável -->
+      <header-component :tutor-nome="tutorNome"></header-component>
+      
+      <div class="pet-detalhes-container main-content">
+        <!-- Alertas -->
+        <transition name="slide-fade">
+          <div v-if="alert.show" :class="['alert', alert.type]">
+            <i :class="alert.icon"></i>
+            <span>{{ alert.message }}</span>
+          </div>
+        </transition>
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb-nav" aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+              <a href="/dashboard">
+                <i class="fas fa-home"></i> Dashboard
+              </a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+              <i class="fas fa-paw"></i> {{ pet.nome }}
+            </li>
+          </ol>
+        </nav>
+
+        <!-- Loading -->
+        <div v-if="loading" class="loading">
+          <div class="spinner"></div>
+          <p>Carregando informações do pet...</p>
+        </div>
+
+        <!-- Conteúdo Principal -->
+        <div v-else>
+          <!-- Card de Informações do Pet -->
+          <div class="pet-info-card">
+            <div class="pet-header">
+              <div class="pet-avatar">
+                <i :class="getPetIcon(pet.especie)"></i>
+              </div>
+              <div class="pet-info">
+                <h1 class="pet-name">{{ pet.nome }}</h1>
+                <p class="pet-details">
+                  <span class="detail-item">
+                    <i class="fas fa-tag"></i>
+                    {{ pet.especie }}
+                  </span>
+                  <span v-if="pet.raca" class="detail-item">
+                    <i class="fas fa-paw"></i>
+                    {{ pet.raca }}
+                  </span>
+                  <span v-if="pet.dataNascimento" class="detail-item">
+                    <i class="fas fa-birthday-cake"></i>
+                    {{ pet.idadeFormatada }}
+                  </span>
+                </p>
+              </div>
+              <div class="pet-actions">
+                <a :href="'/dashboard'" class="btn-secondary">
+                  <i class="fas fa-arrow-left"></i>
+                  Voltar
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Seção de Vacinas -->
+          <div class="vaccines-section">
+            <div class="section-header">
+              <h2>
+                <i class="fas fa-syringe"></i>
+                Histórico de Vacinas
+              </h2>
+              <a :href="'/pets/' + petId + '/vacinas/nova'" class="btn-primary">
+                <i class="fas fa-plus"></i>
+                Adicionar Vacina
+              </a>
+            </div>
+
+            <!-- Empty State -->
+            <div v-if="vacinas.length === 0" class="empty-state">
+              <div class="empty-state-icon">
+                <i class="fas fa-syringe"></i>
+              </div>
+              <h3>Nenhuma vacina cadastrada</h3>
+              <p>Este pet ainda não possui vacinas no histórico.</p>
+              <a :href="'/pets/' + petId + '/vacinas/nova'" class="btn-primary">
+                <i class="fas fa-plus"></i>
+                Cadastrar primeira vacina
+              </a>
+            </div>
+
+            <!-- Lista de Vacinas -->
+            <div v-else class="vaccines-grid">
+              <div v-for="vacina in vacinas" :key="vacina.id" class="vaccine-card">
+                <div class="vaccine-header">
+                  <div class="vaccine-icon">
+                    <i class="fas fa-syringe"></i>
+                  </div>
+                  <div class="vaccine-name">
+                    <h3>{{ vacina.nomeVacina }}</h3>
+                  </div>
+                </div>
+                <div class="vaccine-body">
+                  <div class="vaccine-info">
+                    <i class="fas fa-calendar-check"></i>
+                    <div>
+                      <span class="info-label">Data de Aplicação</span>
+                      <span class="info-value">{{ formatDate(vacina.dataAplicacao) }}</span>
+                    </div>
+                  </div>
+                  <div class="vaccine-info" v-if="vacina.dataReforco">
+                    <i class="fas fa-calendar-alt"></i>
+                    <div>
+                      <span class="info-label">Próximo Reforço</span>
+                      <span class="info-value" :class="{'reforco-vencido': isOverdue(vacina.dataReforco)}">
+                        {{ formatDate(vacina.dataReforco) }}
+                        <span v-if="isOverdue(vacina.dataReforco)" class="badge-vencido">
+                          <i class="fas fa-exclamation-triangle"></i> Vencido
+                        </span>
+                        <span v-else-if="isUpcoming(vacina.dataReforco)" class="badge-proximo">
+                          <i class="fas fa-clock"></i> Próximo
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="vaccine-info" v-else>
+                    <i class="fas fa-calendar-times"></i>
+                    <div>
+                      <span class="info-label">Próximo Reforço</span>
+                      <span class="info-value text-muted">Não agendado</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="vaccine-actions">
+                  <a :href="'/pets/' + petId + '/vacinas/' + vacina.id + '/editar'" class="btn-icon-action edit">
+                    <i class="fas fa-pencil-alt"></i>
+                    <span>Editar</span>
+                  </a>
+                  <button @click="confirmDeleteVacina(vacina)" class="btn-icon-action delete">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>Excluir</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Footer Reutilizável -->
+      <footer-component></footer-component>
+    </div>
+    `,
+    components: {
+        'header-component': HeaderComponent,
+        'footer-component': FooterComponent
+    },
+    data() {
+        return {
+            petId: null,
+            pet: {
+                nome: '',
+                especie: '',
+                raca: '',
+                dataNascimento: null,
+                idadeFormatada: ''
+            },
+            vacinas: [],
+            tutorNome: '',
+            loading: true,
+            alert: {
+                show: false,
+                type: '',
+                message: '',
+                icon: ''
+            }
+        };
+    },
+    mounted() {
+        this.extractPetId();
+        this.loadPetDetails();
+        this.checkForSuccessMessage();
+    },
+    methods: {
+        extractPetId() {
+            const pathParts = window.location.pathname.split('/');
+            this.petId = pathParts[pathParts.indexOf('pets') + 1];
+        },
+
+        async loadPetDetails() {
+            try {
+                const response = await fetch(`/api/pets/${this.petId}`, {
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Erro ao carregar detalhes do pet');
+                }
+
+                const data = await response.json();
+                this.pet = data.pet;
+                this.vacinas = data.vacinas || [];
+                this.tutorNome = data.tutorNome || '';
+            } catch (error) {
+                console.error('Erro ao carregar pet:', error);
+                this.showAlert('error', 'Erro ao carregar informações do pet', 'fas fa-exclamation-circle');
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        confirmDeleteVacina(vacina) {
+            if (confirm(`Tem certeza que deseja excluir a vacina "${vacina.nomeVacina}"?`)) {
+                this.deleteVacina(vacina);
+            }
+        },
+
+        async deleteVacina(vacina) {
+            try {
+                const response = await fetch(`/api/pets/${this.petId}/vacinas/${vacina.id}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    this.showAlert('success', 'Vacina excluída com sucesso!', 'fas fa-check-circle');
+                    this.loadPetDetails();
+                } else {
+                    this.showAlert('error', 'Erro ao excluir vacina', 'fas fa-exclamation-circle');
+                }
+            } catch (error) {
+                console.error('Erro ao excluir vacina:', error);
+                this.showAlert('error', 'Erro ao conectar com o servidor', 'fas fa-exclamation-triangle');
+            }
+        },
+
+        formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('pt-BR');
+        },
+
+        isOverdue(dateString) {
+            if (!dateString) return false;
+            const date = new Date(dateString);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            return date < today;
+        },
+
+        isUpcoming(dateString) {
+            if (!dateString) return false;
+            const date = new Date(dateString);
+            const today = new Date();
+            const thirtyDaysFromNow = new Date();
+            thirtyDaysFromNow.setDate(today.getDate() + 30);
+            return date >= today && date <= thirtyDaysFromNow;
+        },
+
+        getPetIcon(especie) {
+            const icons = {
+                'Cachorro': 'fas fa-dog',
+                'Gato': 'fas fa-cat',
+                'Ave': 'fas fa-dove'
+            };
+            return icons[especie] || 'fas fa-paw';
+        },
+
+        showAlert(type, message, icon) {
+            this.alert = {
+                show: true,
+                type: type,
+                message: message,
+                icon: icon
+            };
+
+            setTimeout(() => {
+                this.alert.show = false;
+            }, 5000);
+        },
+
+        checkForSuccessMessage() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const sucessoMsg = urlParams.get('sucesso');
+            if (sucessoMsg) {
+                this.showAlert('success', decodeURIComponent(sucessoMsg), 'fas fa-check-circle');
+            }
+        }
+    }
+};

@@ -40,6 +40,11 @@ public class VacinaService {
         vacinaRepository.save(novaVacina);
     }
 
+    @Transactional
+    public Vacina salvarVacina(Vacina vacina) {
+        return vacinaRepository.save(vacina);
+    }
+
     public List<Vacina> listarVacinasPorPet(Long petId) {
         petService.buscarPetPorId(petId);
         return vacinaRepository.findByPetIdOrderByDataAplicacaoDesc(petId);

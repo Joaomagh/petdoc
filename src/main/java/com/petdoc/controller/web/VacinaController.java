@@ -26,15 +26,10 @@ public class VacinaController {
 
     /**
      * GET /pets/{petId}/vacinas/nova
-     * Exibe o formulário de cadastro de uma nova vacina.
+     * Exibe o formulário de cadastro de uma nova vacina (Vue.js).
      */
     @GetMapping("/nova")
     public String exibirFormularioCadastro(@PathVariable Long petId, Model model) {
-        Pet pet = petService.buscarPetPorId(petId);
-
-        model.addAttribute("vacinaDTO", new VacinaCadastroDTO(null, null, null, petId));
-        model.addAttribute("pet", pet);
-        model.addAttribute("isEditMode", false);
         return "vacinas/vacina-form";
     }
 
@@ -63,26 +58,12 @@ public class VacinaController {
 
     /**
      * GET /pets/{petId}/vacinas/{vacinaId}/editar
-     * Exibe o formulário de edição de uma vacina existente.
+     * Exibe o formulário de edição de uma vacina existente (Vue.js).
      */
     @GetMapping("/{vacinaId}/editar")
     public String exibirFormularioEdicao(@PathVariable Long petId,
                                          @PathVariable Long vacinaId, Model model) {
-        Vacina vacina = vacinaService.buscarVacinaPorId(vacinaId);
-        Pet pet = vacina.getPet();
-
-        VacinaCadastroDTO vacinaDTO = new VacinaCadastroDTO(
-                vacina.getNomeVacina(),
-                vacina.getDataAplicacao(),
-                vacina.getDataReforco(),
-                petId
-        );
-
-        model.addAttribute("vacinaDTO", vacinaDTO);
-        model.addAttribute("pet", pet);
-        model.addAttribute("vacinaId", vacinaId);
-        model.addAttribute("isEditMode", true);
-
+        // Redireciona para a versão Vue.js moderna
         return "vacinas/vacina-form";
     }
 

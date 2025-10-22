@@ -1,62 +1,39 @@
 <!DOCTYPE html>
-<html lang="pt-br" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout(pageTitle=${isEditMode ? 'Editar Vacina' : 'Adicionar Vacina'}, content=~{::content})}">
+<html lang="pt-br">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vacina - PetDoc</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+    <link rel="stylesheet" href="/css/dashboard-vue.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/vacina-form.css">
+
+    <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
 </head>
 <body>
+<!-- Container do app Vue -->
+<div id="app">
+    <vacina-form-component></vacina-form-component>
+</div>
 
-<section th:fragment="content">
-    <div class="row justify-content-center">
-        <div class="col-12 col-lg-10 col-xl-8">
+<script src="/js/components/HeaderComponent.js"></script>
+<script src="/js/components/FooterComponent.js"></script>
+<script src="/js/components/VacinaFormComponent.js"></script>
 
-            <nav aria-label="breadcrumb" class="mb-3">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a th:href="@{/dashboard}">Dashboard</a></li>
-                    <li class="breadcrumb-item"><a th:href="@{/pets/{id}(id=${pet.id})}" th:text="${pet.nome}">Nome do Pet</a></li>
-                    <li class="breadcrumb-item active" aria-current="page" th:text="${isEditMode ? 'Editar Vacina' : 'Adicionar Vacina'}"></li>
-                </ol>
-            </nav>
+<!-- Inicialização do App Vue -->
+<script>
+    const { createApp } = Vue;
 
-            <div class="card shadow-sm">
-                <div class="card-body p-4 p-md-5">
-                    <h2 class="card-title mb-2" th:text="${isEditMode ? 'Editar Vacina' : 'Adicionar Nova Vacina'}"></h2>
-                    <p class="card-subtitle mb-4 text-muted">
-                        Preencha os dados da vacina para o pet <strong th:text="${pet.nome}"></strong>.
-                    </p>
+    const app = createApp({
+        components: {
+            'vacina-form-component': VacinaFormComponent
+        }
+    });
 
-                    <form th:action="${isEditMode} ? @{/pets/{petId}/vacinas/{vacinaId}(petId=${pet.id}, vacinaId=${vacinaId})} : @{/pets/{petId}/vacinas(petId=${pet.id})}"
-                          th:object="${vacinaDTO}" method="post">
-
-                        <div class="row">
-                            <div class="col-md-12 mb-3">
-                                <label for="nomeVacina" class="form-label">Nome da Vacina *</label>
-                                <input type="text" class="form-control" id="nomeVacina" th:field="*{nomeVacina}" placeholder="Ex: V10, Antirrábica, Gripe Canina">
-                                <div class="text-danger small" th:if="${#fields.hasErrors('nomeVacina')}" th:errors="*{nomeVacina}"></div>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="dataAplicacao" class="form-label">Data de Aplicação *</label>
-                                <input type="date" class="form-control" id="dataAplicacao" th:field="*{dataAplicacao}">
-                                <div class="text-danger small" th:if="${#fields.hasErrors('dataAplicacao')}" th:errors="*{dataAplicacao}"></div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="dataReforco" class="form-label">Data do Próximo Reforço</label>
-                                <input type="date" class="form-control" id="dataReforco" th:field="*{dataReforco}">
-                                <div class="text-danger small" th:if="${#fields.hasErrors('dataReforco')}" th:errors="*{dataReforco}"></div>
-                            </div>
-                        </div>
-
-                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
-                            <a th:href="@{/pets/{id}(id=${pet.id})}" class="btn btn-secondary me-md-2">Cancelar</a>
-                            <button type="submit" class="btn btn-primary" th:text="${isEditMode ? 'Atualizar Vacina' : 'Salvar Vacina'}"></button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
+    app.mount('#app');
+</script>
 </body>
 </html>
