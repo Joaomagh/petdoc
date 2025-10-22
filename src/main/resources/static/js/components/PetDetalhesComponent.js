@@ -76,10 +76,10 @@ const PetDetalhesComponent = {
                 <i class="fas fa-syringe"></i>
                 Histórico de Vacinas
               </h2>
-              <a :href="'/pets/' + petId + '/vacinas/nova'" class="btn-primary">
+              <button @click="openAddVaccineModal" class="btn-primary">
                 <i class="fas fa-plus"></i>
                 Adicionar Vacina
-              </a>
+              </button>
             </div>
 
             <!-- Empty State -->
@@ -89,10 +89,10 @@ const PetDetalhesComponent = {
               </div>
               <h3>Nenhuma vacina cadastrada</h3>
               <p>Este pet ainda não possui vacinas no histórico.</p>
-              <a :href="'/pets/' + petId + '/vacinas/nova'" class="btn-primary">
+              <button @click="openAddVaccineModal" class="btn-primary">
                 <i class="fas fa-plus"></i>
                 Cadastrar primeira vacina
-              </a>
+              </button>
             </div>
 
             <!-- Lista de Vacinas -->
@@ -138,10 +138,10 @@ const PetDetalhesComponent = {
                   </div>
                 </div>
                 <div class="vaccine-actions">
-                  <a :href="'/pets/' + petId + '/vacinas/' + vacina.id + '/editar'" class="btn-icon-action edit">
+                  <button @click="openEditVaccineModal(vacina)" class="btn-icon-action edit">
                     <i class="fas fa-pencil-alt"></i>
                     <span>Editar</span>
-                  </a>
+                  </button>
                   <button @click="confirmDeleteVacina(vacina)" class="btn-icon-action delete">
                     <i class="fas fa-trash-alt"></i>
                     <span>Excluir</span>
@@ -152,6 +152,89 @@ const PetDetalhesComponent = {
           </div>
         </div>
       </div>
+
+      <!-- Modal de Adicionar/Editar Vacina -->
+      <transition name="fade">
+        <div v-if="showVaccineModal" @click.self="closeVaccineModal" class="modal-overlay">
+          <div class="modal">
+            <div class="modal-header">
+              <h3>
+                <i class="fas fa-syringe"></i>
+                {{ editingVaccine ? 'Editar Vacina' : 'Adicionar Nova Vacina' }}
+              </h3>
+              <button @click="closeVaccineModal" class="btn-close">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="modal-body">
+              <form @submit.prevent="saveVaccine">
+                <div class="form-group">
+                  <label for="vaccineNome" class="form-label required">Nome da Vacina</label>
+                  <input
+                    id="vaccineNome"
+                    v-model="vaccineForm.nomeVacina"
+                    type="text"
+                    class="form-input"
+                    :class="{ 'input-error': vaccineErrors.nomeVacina }"
+                    placeholder="Ex: V10, Antirrábica, Gripe Canina"
+                    required
+                  >
+                  <span v-if="vaccineErrors.nomeVacina" class="error-message">{{ vaccineErrors.nomeVacina }}</span>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="vaccineDataAplicacao" class="form-label required">Data de Aplicação</label>
+                    <input
+                      id="vaccineDataAplicacao"
+                      v-model="vaccineForm.dataAplicacao"
+                      type="date"
+                      class="form-input"
+                      :class="{ 'input-error': vaccineErrors.dataAplicacao }"
+                      :max="today"
+                      required
+                    >
+                    <span v-if="vaccineErrors.dataAplicacao" class="error-message">{{ vaccineErrors.dataAplicacao }}</span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="vaccineDataReforco" class="form-label">Data do Reforço (Opcional)</label>
+                    <input
+                      id="vaccineDataReforco"
+                      v-model="vaccineForm.dataReforco"
+                      type="date"
+                      class="form-input"
+                      :class="{ 'input-error': vaccineErrors.dataReforco }"
+                      :min="vaccineForm.dataAplicacao || today"
+                    >
+                    <span v-if="vaccineErrors.dataReforco" class="error-message">{{ vaccineErrors.dataReforco }}</span>
+                    <small class="form-hint">
+                      <i class="fas fa-info-circle"></i>
+                      Deixe em branco se não houver reforço agendado
+                    </small>
+                  </div>
+                </div>
+
+                <div class="modal-footer">
+                  <button type="button" @click="closeVaccineModal" class="btn-cancel">
+                    Cancelar
+                  </button>
+                  <button type="submit" class="btn-primary" :disabled="savingVaccine">
+                    <span v-if="!savingVaccine">
+                      <i class="fas fa-save"></i>
+                      {{ editingVaccine ? 'Atualizar Vacina' : 'Salvar Vacina' }}
+                    </span>
+                    <span v-else>
+                      <i class="fas fa-spinner fa-spin"></i>
+                      Salvando...
+                    </span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </transition>
       
       <!-- Footer Reutilizável -->
       <footer-component></footer-component>
@@ -174,6 +257,16 @@ const PetDetalhesComponent = {
             vacinas: [],
             tutorNome: '',
             loading: true,
+            showVaccineModal: false,
+            editingVaccine: null,
+            vaccineForm: {
+                nomeVacina: '',
+                dataAplicacao: '',
+                dataReforco: ''
+            },
+            vaccineErrors: {},
+            savingVaccine: false,
+            today: new Date().toISOString().split('T')[0],
             alert: {
                 show: false,
                 type: '',
@@ -261,6 +354,99 @@ const PetDetalhesComponent = {
             const thirtyDaysFromNow = new Date();
             thirtyDaysFromNow.setDate(today.getDate() + 30);
             return date >= today && date <= thirtyDaysFromNow;
+        },
+
+        openAddVaccineModal() {
+            this.editingVaccine = null;
+            this.vaccineForm = {
+                nomeVacina: '',
+                dataAplicacao: '',
+                dataReforco: ''
+            };
+            this.vaccineErrors = {};
+            this.showVaccineModal = true;
+        },
+
+        openEditVaccineModal(vacina) {
+            this.editingVaccine = vacina;
+            this.vaccineForm = {
+                nomeVacina: vacina.nomeVacina,
+                dataAplicacao: vacina.dataAplicacao,
+                dataReforco: vacina.dataReforco || ''
+            };
+            this.vaccineErrors = {};
+            this.showVaccineModal = true;
+        },
+
+        closeVaccineModal() {
+            this.showVaccineModal = false;
+            this.editingVaccine = null;
+            this.vaccineForm = {
+                nomeVacina: '',
+                dataAplicacao: '',
+                dataReforco: ''
+            };
+            this.vaccineErrors = {};
+        },
+
+        async saveVaccine() {
+            // Validação
+            this.vaccineErrors = {};
+            let hasError = false;
+
+            if (!this.vaccineForm.nomeVacina || this.vaccineForm.nomeVacina.trim() === '') {
+                this.vaccineErrors.nomeVacina = 'Nome da vacina é obrigatório';
+                hasError = true;
+            }
+
+            if (!this.vaccineForm.dataAplicacao) {
+                this.vaccineErrors.dataAplicacao = 'Data de aplicação é obrigatória';
+                hasError = true;
+            }
+
+            if (this.vaccineForm.dataReforco && this.vaccineForm.dataAplicacao) {
+                if (new Date(this.vaccineForm.dataReforco) <= new Date(this.vaccineForm.dataAplicacao)) {
+                    this.vaccineErrors.dataReforco = 'Data de reforço deve ser posterior à data de aplicação';
+                    hasError = true;
+                }
+            }
+
+            if (hasError) {
+                return;
+            }
+
+            this.savingVaccine = true;
+
+            try {
+                const url = this.editingVaccine
+                    ? `/api/pets/${this.petId}/vacinas/${this.editingVaccine.id}`
+                    : `/api/pets/${this.petId}/vacinas`;
+                const method = this.editingVaccine ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(this.vaccineForm)
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.sucesso) {
+                    this.showAlert('success', data.mensagem, 'fas fa-check-circle');
+                    this.closeVaccineModal();
+                    this.loadPetDetails(); // Recarregar para atualizar a lista
+                } else {
+                    this.showAlert('error', data.mensagem || 'Erro ao salvar vacina', 'fas fa-exclamation-circle');
+                }
+            } catch (error) {
+                console.error('Erro ao salvar vacina:', error);
+                this.showAlert('error', 'Erro ao conectar com o servidor', 'fas fa-exclamation-triangle');
+            } finally {
+                this.savingVaccine = false;
+            }
         },
 
         getPetIcon(especie) {
