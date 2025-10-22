@@ -23,9 +23,8 @@ public class DashboardController {
      * Exibe a página principal do dashboard.
      * Busca a lista de pets do usuário logado e a envia para a view.
      */
-    // Dentro de DashboardController.java
 
-    @GetMapping("/dashboard")
+   /* @GetMapping("/dashboard")
     public String exibirDashboard(Model model, @RequestParam(name = "especie", required = false) String especieFiltro) {
 
         List<Pet> petsDoTutor = petService.listarPetsDoTutor(especieFiltro);
@@ -33,6 +32,14 @@ public class DashboardController {
         model.addAttribute("especieFiltro", especieFiltro);
         model.addAttribute("petDTO", new PetCadastroDTO(null, null, null, null));
 
+        return "dashboard";
+    }*/
+
+    /**
+     * Exibe a versão moderna do dashboard com Vue.js
+     */
+    @GetMapping("/dashboard")
+    public String exibirDashboardVue() {
         return "dashboard";
     }
 }

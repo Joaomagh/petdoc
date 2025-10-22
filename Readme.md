@@ -152,11 +152,11 @@ O script irá automaticamente verificar suas dependências, iniciar o container 
 
 ## 🎨 Interface Moderna
 
-A aplicação agora possui uma **interface moderna** implementada com Vue.js 3, começando pela página de login:
+A aplicação agora possui uma **interface moderna** implementada com Vue.js 3:
 
 ### Página de Login Modernizada
 
-Acesse: **`http://localhost:8080/login-vue`**
+Acesse: **`http://localhost:8080/login`**
 
 **Características**:
 - ✨ Design moderno e responsivo
@@ -166,3 +166,18 @@ Acesse: **`http://localhost:8080/login-vue`**
 - ✅ Validação em tempo real
 - 📱 Totalmente responsivo (mobile-first)
 - 🚀 Performance otimizada
+
+### Dashboard Modernizado
+
+Acesse: **`http://localhost:8080/dashboard-vue`** (após fazer login)
+
+**Características**:
+- 📊 KPIs visuais e interativos
+- 🐾 Grid de pets com design card moderno
+- 🔍 Busca e filtros em tempo real
+- ➕ Modal interativo para adicionar/editar pets
+- 🎨 Paleta de cores consistente (#006A71, #e0ffed)
+- ✨ Animações e transições suaves
+- 📱 Totalmente responsivo
+- ⚡ Carregamento dinâmico via API REST
+- 🔄 Atualizações sem reload de página
