@@ -45,6 +45,8 @@ public class SecurityConfig {
                         .requestMatchers("/css/**", "/js/**", "/images/**").permitAll()
                         .requestMatchers("/login", "/cadastro").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/swagger-ui/**").permitAll()
+                        .requestMatchers("/v3/api-docs/**").permitAll()
                         .requestMatchers("/dashboard").authenticated()
                         .requestMatchers("/api/dashboard/**", "/api/racas", "/api/pets/**").authenticated()
                         .anyRequest().authenticated()
