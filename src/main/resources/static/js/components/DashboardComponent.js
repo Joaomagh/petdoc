@@ -77,7 +77,6 @@ const DashboardComponent = {
             <option value="">Todas as Espécies</option>
             <option value="Cachorro">Cachorro</option>
             <option value="Gato">Gato</option>
-            <option value="Ave">Ave</option>
           </select>
         </div>
       </div>
