@@ -36,4 +36,12 @@ public class TutorService {
 
         return tutorRepository.save(novoTutor);
     }
+
+    /**
+     * Busca um tutor por e-mail
+     */
+    public Tutor buscarTutorPorEmail(String email) {
+        return tutorRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Tutor não encontrado"));
+    }
 }

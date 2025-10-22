@@ -94,4 +94,12 @@ public class PetService {
             return Collections.emptyList();
         }
     }
+
+    /**
+     * Salva um pet (para uso na API REST)
+     */
+    @Transactional
+    public Pet salvarPet(Pet pet) {
+        return petRepository.save(pet);
+    }
 }
