@@ -32,11 +32,8 @@ const FooterComponent = {
                     <a href="#" class="social-link" title="Instagram" aria-label="Instagram">
                         <i class="fab fa-instagram"></i>
                     </a>
-                    <a href="#" class="social-link" title="Facebook" aria-label="Facebook">
-                        <i class="fab fa-facebook-f"></i>
-                    </a>
-                    <a href="#" class="social-link" title="Twitter" aria-label="Twitter">
-                        <i class="fab fa-twitter"></i>
+                    <a href="#" class="social-link" title="X (Twitter)" aria-label="X (Twitter)">
+                        <i class="fab fa-x-twitter"></i>
                     </a>
                     <a href="#" class="social-link" title="LinkedIn" aria-label="LinkedIn">
                         <i class="fab fa-linkedin-in"></i>
