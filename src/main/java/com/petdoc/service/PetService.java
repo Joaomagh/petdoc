@@ -1,6 +1,6 @@
 package com.petdoc.service;
 
-import com.petdoc.dto.PetCadastroDTO;
+import com.petdoc.dto.web.PetCadastroDTO;
 import com.petdoc.model.Pet;
 import com.petdoc.model.Tutor;
 import com.petdoc.repository.PetRepository;
@@ -78,5 +78,28 @@ public class PetService {
             throw new AccessDeniedException("Você não tem permissão para acessar este recurso.");
         }
         return pet;
+    }
+
+    public List<Pet> listarPetsDoTutor(String especieFiltro) {
+        try {
+            Tutor tutorLogado = usuarioLogadoService.getTutorAutenticado();
+            // Se o filtro for nulo, busca todos
+            if (especieFiltro == null || especieFiltro.isBlank() || especieFiltro.equals("")) {
+                return petRepository.findByTutorId(tutorLogado.getId());
+            }
+            // Caso contrário, usa o novo metodo para filtrar por espécie
+            return petRepository.findByTutorIdAndEspecie(tutorLogado.getId(), especieFiltro);
+
+        } catch (IllegalStateException e) {
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * Salva um pet (para uso na API REST)
+     */
+    @Transactional
+    public Pet salvarPet(Pet pet) {
+        return petRepository.save(pet);
     }
 }
