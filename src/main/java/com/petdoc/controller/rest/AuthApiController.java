@@ -3,8 +3,12 @@ package com.petdoc.controller.rest;
 import com.petdoc.dto.api.ErrorResponseDTO;
 import com.petdoc.dto.api.login.LoginRequestDTO;
 import com.petdoc.dto.api.login.LoginResponseDTO;
+import com.petdoc.dto.api.registro.RegistroRequestDTO;
+import com.petdoc.dto.api.registro.RegistroResponseDTO;
+import com.petdoc.dto.web.TutorCadastroDTO;
 import com.petdoc.model.Tutor;
 import com.petdoc.repository.TutorRepository;
+import com.petdoc.service.TutorService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -32,10 +36,12 @@ public class AuthApiController {
 
     private final TutorRepository tutorRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TutorService tutorService;
 
-    public AuthApiController(TutorRepository tutorRepository, PasswordEncoder passwordEncoder) {
+    public AuthApiController(TutorRepository tutorRepository, PasswordEncoder passwordEncoder, TutorService tutorService) {
         this.tutorRepository = tutorRepository;
         this.passwordEncoder = passwordEncoder;
+        this.tutorService = tutorService;
     }
 
     /**
@@ -147,5 +153,62 @@ public class AuthApiController {
                         "Usuário não está autenticado",
                         "/api/auth/status"
                 ));
+    }
+
+    /**
+     * Endpoint para registro de novo tutor via API REST
+     */
+    @PostMapping("/registro")
+    public ResponseEntity<?> registro(
+            @Valid @RequestBody RegistroRequestDTO registroRequest,
+            BindingResult bindingResult,
+            HttpServletRequest request) {
+
+        // Valida erros de binding
+        if (bindingResult.hasErrors()) {
+            List<String> erros = bindingResult.getAllErrors()
+                    .stream()
+                    .map(error -> error.getDefaultMessage())
+                    .collect(Collectors.toList());
+
+            ErrorResponseDTO errorResponse = new ErrorResponseDTO(
+                    HttpStatus.BAD_REQUEST.value(),
+                    "Erro de validação",
+                    String.join(", ", erros),
+                    request.getRequestURI(),
+                    erros
+            );
+            return ResponseEntity.badRequest().body(errorResponse);
+        }
+
+        try {
+            // Cria DTO para o service
+            TutorCadastroDTO tutorDTO = new TutorCadastroDTO(
+                    registroRequest.nome(),
+                    registroRequest.email(),
+                    registroRequest.senha()
+            );
+
+            // Cadastra o tutor
+            tutorService.cadastrar(tutorDTO);
+
+            // Retorna sucesso
+            RegistroResponseDTO response = new RegistroResponseDTO(
+                    true,
+                    "Cadastro realizado com sucesso! Por favor, faça o login.",
+                    "/login-vue"
+            );
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+
+        } catch (Exception e) {
+            ErrorResponseDTO errorResponse = new ErrorResponseDTO(
+                    HttpStatus.BAD_REQUEST.value(),
+                    "Erro no cadastro",
+                    e.getMessage(),
+                    request.getRequestURI()
+            );
+            return ResponseEntity.badRequest().body(errorResponse);
+        }
     }
 }
