@@ -1,6 +1,6 @@
-package com.petdoc.controller;
+package com.petdoc.controller.web;
 
-import com.petdoc.dto.TutorCadastroDTO;
+import com.petdoc.dto.web.TutorCadastroDTO;
 import com.petdoc.service.TutorService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -26,8 +26,7 @@ public class AuthController {
     }
 
     @GetMapping("/cadastro")
-    public String exibirFormularioCadastro(Model model) {
-        model.addAttribute("tutor", new TutorCadastroDTO("", "", ""));
+    public String exibirFormularioCadastroVue() {
         return "auth/cadastro";
     }
 
@@ -49,11 +48,5 @@ public class AuthController {
             model.addAttribute("erroGeral", e.getMessage());
             return "auth/cadastro";
         }
-    }
-
-    @GetMapping("/dashboard")
-    public String exibirDashboard() {
-        // No futuro, aqui buscaremos dados (pets, vacinas) para mostrar no dashboard
-        return "dashboard"; // Retorna o nome do arquivo dashboard.html
     }
 }
