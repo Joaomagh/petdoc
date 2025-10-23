@@ -28,23 +28,19 @@ const DashboardComponent = {
           </div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon danger">
-            <i class="fas fa-syringe"></i>
-          </div>
-          <div class="kpi-content">
-            <h3>Vacinas Dadas</h3>
-            <div class="kpi-value">{{ dashboard.kpis.vacinasDadas }}</div>
-          </div>
+        <div class="kpi-icon success"> <i class="fas fa-syringe"></i> </div>
+        <div class="kpi-content">
+          <h3>Vacinas Dadas</h3>
+          <div class="kpi-value">{{ dashboard.kpis.vacinasDadas }}</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-icon success">
-            <i class="fas fa-heartbeat"></i>
-          </div>
-          <div class="kpi-content">
-            <h3>Registros de Saúde</h3>
-            <div class="kpi-value">{{ dashboard.kpis.registrosSaude }}</div>
-          </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon danger"> <i class="fas fa-exclamation-triangle"></i> </div>
+        <div class="kpi-content">
+          <h3>Vacinas Vencidas</h3>
+          <div class="kpi-value">{{ dashboard.kpis.vacinasVencidas }}</div>
         </div>
+      </div>
         <div class="kpi-card">
           <div class="kpi-icon warning">
             <i class="fas fa-calendar-alt"></i>
@@ -343,7 +339,7 @@ const DashboardComponent = {
                 kpis: {
                     totalPets: 0,
                     vacinasDadas: 0,
-                    registrosSaude: 0,
+                    vacinasVencidas: 0,
                     visitasMarcadas: 0
                 },
                 tutorNome: ''
