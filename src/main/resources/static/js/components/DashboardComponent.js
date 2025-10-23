@@ -2,22 +2,11 @@
 const DashboardComponent = {
     name: 'DashboardComponent',
     template: `
-    <div class="dashboard-container">
-      <!-- Header do Dashboard -->
-      <header class="dashboard-header">
-        <div class="dashboard-title">
-          <div>
-            <h1>Meus Pets</h1>
-            <p class="user-greeting">Olá, <strong>{{ dashboard.tutorNome }}</strong>! Gerencie seus pets aqui.</p>
-          </div>
-        </div>
-        <div class="header-actions">
-          <button @click="logout" class="btn-logout">
-            <i class="fas fa-sign-out-alt"></i>
-            Sair
-          </button>
-        </div>
-      </header>
+    <div>
+      <!-- Header Reutilizável -->
+      <header-component :tutor-nome="dashboard.tutorNome"></header-component>
+      
+      <div class="dashboard-container main-content">
 
       <!-- Alertas -->
       <transition name="slide-fade">
@@ -39,23 +28,19 @@ const DashboardComponent = {
           </div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon danger">
-            <i class="fas fa-syringe"></i>
-          </div>
-          <div class="kpi-content">
-            <h3>Vacinas Dadas</h3>
-            <div class="kpi-value">{{ dashboard.kpis.vacinasDadas }}</div>
-          </div>
+        <div class="kpi-icon success"> <i class="fas fa-syringe"></i> </div>
+        <div class="kpi-content">
+          <h3>Vacinas Dadas</h3>
+          <div class="kpi-value">{{ dashboard.kpis.vacinasDadas }}</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-icon success">
-            <i class="fas fa-heartbeat"></i>
-          </div>
-          <div class="kpi-content">
-            <h3>Registros de Saúde</h3>
-            <div class="kpi-value">{{ dashboard.kpis.registrosSaude }}</div>
-          </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon danger"> <i class="fas fa-exclamation-triangle"></i> </div>
+        <div class="kpi-content">
+          <h3>Vacinas Vencidas</h3>
+          <div class="kpi-value">{{ dashboard.kpis.vacinasVencidas }}</div>
         </div>
+      </div>
         <div class="kpi-card">
           <div class="kpi-icon warning">
             <i class="fas fa-calendar-alt"></i>
@@ -88,7 +73,6 @@ const DashboardComponent = {
             <option value="">Todas as Espécies</option>
             <option value="Cachorro">Cachorro</option>
             <option value="Gato">Gato</option>
-            <option value="Ave">Ave</option>
           </select>
         </div>
       </div>
@@ -137,15 +121,31 @@ const DashboardComponent = {
               <i class="fas fa-birthday-cake"></i>
               {{ pet.idadeFormatada }}
             </p>
+            <div class="vaccine-summary">
+              <p class="vaccine-info">
+                <i class="fas fa-syringe"></i>
+                <span>{{ pet.totalVacinas || 0 }} {{ (pet.totalVacinas || 0) === 1 ? 'vacina' : 'vacinas' }}</span>
+              </p>
+              <div v-if="pet.vacinasVencidas > 0 || pet.vacinasProximas > 0" class="vaccine-badges">
+                <span v-if="pet.vacinasVencidas > 0" class="badge badge-danger">
+                  <i class="fas fa-exclamation-triangle"></i>
+                  {{ pet.vacinasVencidas }} vencida{{ pet.vacinasVencidas > 1 ? 's' : '' }}
+                </span>
+                <span v-if="pet.vacinasProximas > 0" class="badge badge-warning">
+                  <i class="fas fa-clock"></i>
+                  {{ pet.vacinasProximas }} próxima{{ pet.vacinasProximas > 1 ? 's' : '' }}
+                </span>
+              </div>
+            </div>
           </div>
           <div class="pet-card-footer">
             <button @click="viewPetDetails(pet)" class="btn-secondary">
-              <i class="fas fa-syringe"></i>
-              Vacinas
+              <i class="fas fa-heartbeat"></i>
+              Ver Histórico
             </button>
-            <button @click="viewPetDetails(pet)" class="btn-secondary">
-              <i class="fas fa-user"></i>
-              Perfil
+            <button @click="openAddVaccineModal(pet)" class="btn-primary-small">
+              <i class="fas fa-plus"></i>
+              Adicionar Vacina
             </button>
           </div>
         </div>
@@ -239,8 +239,99 @@ const DashboardComponent = {
           </div>
         </div>
       </transition>
+
+      <!-- Modal de Adicionar Vacina -->
+      <transition name="fade">
+        <div v-if="showVaccineModal" @click.self="closeVaccineModal" class="modal-overlay">
+          <div class="modal">
+            <div class="modal-header">
+              <h3>
+                <i class="fas fa-syringe"></i>
+                Adicionar Vacina - {{ selectedPet ? selectedPet.nome : '' }}
+              </h3>
+              <button @click="closeVaccineModal" class="btn-close">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="modal-body">
+              <form @submit.prevent="saveVaccine">
+                <div class="form-group">
+                  <label for="vaccineNome" class="form-label required">Nome da Vacina</label>
+                  <input
+                    id="vaccineNome"
+                    v-model="vaccineForm.nomeVacina"
+                    type="text"
+                    class="form-input"
+                    :class="{ 'input-error': vaccineErrors.nomeVacina }"
+                    placeholder="Ex: V10, Antirrábica, Gripe Canina"
+                    required
+                  >
+                  <span v-if="vaccineErrors.nomeVacina" class="error-message">{{ vaccineErrors.nomeVacina }}</span>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="vaccineDataAplicacao" class="form-label required">Data de Aplicação</label>
+                    <input
+                      id="vaccineDataAplicacao"
+                      v-model="vaccineForm.dataAplicacao"
+                      type="date"
+                      class="form-input"
+                      :class="{ 'input-error': vaccineErrors.dataAplicacao }"
+                      :max="today"
+                      required
+                    >
+                    <span v-if="vaccineErrors.dataAplicacao" class="error-message">{{ vaccineErrors.dataAplicacao }}</span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="vaccineDataReforco" class="form-label">Data do Reforço (Opcional)</label>
+                    <input
+                      id="vaccineDataReforco"
+                      v-model="vaccineForm.dataReforco"
+                      type="date"
+                      class="form-input"
+                      :class="{ 'input-error': vaccineErrors.dataReforco }"
+                      :min="vaccineForm.dataAplicacao || today"
+                    >
+                    <span v-if="vaccineErrors.dataReforco" class="error-message">{{ vaccineErrors.dataReforco }}</span>
+                    <small class="form-hint">
+                      <i class="fas fa-info-circle"></i>
+                      Deixe em branco se não houver reforço agendado
+                    </small>
+                  </div>
+                </div>
+
+                <div class="modal-footer">
+                  <button type="button" @click="closeVaccineModal" class="btn-cancel">
+                    Cancelar
+                  </button>
+                  <button type="submit" class="btn-primary" :disabled="savingVaccine">
+                    <span v-if="!savingVaccine">
+                      <i class="fas fa-save"></i>
+                      Salvar Vacina
+                    </span>
+                    <span v-else>
+                      <i class="fas fa-spinner fa-spin"></i>
+                      Salvando...
+                    </span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </transition>
+      </div>
+      
+      <!-- Footer Reutilizável -->
+      <footer-component></footer-component>
     </div>
   `,
+    components: {
+        'header-component': HeaderComponent,
+        'footer-component': FooterComponent
+    },
     data() {
         return {
             dashboard: {
@@ -248,7 +339,7 @@ const DashboardComponent = {
                 kpis: {
                     totalPets: 0,
                     vacinasDadas: 0,
-                    registrosSaude: 0,
+                    vacinasVencidas: 0,
                     visitasMarcadas: 0
                 },
                 tutorNome: ''
@@ -270,6 +361,16 @@ const DashboardComponent = {
             racas: [],
             loadingRacas: false,
             savingPet: false,
+            showVaccineModal: false,
+            selectedPet: null,
+            vaccineForm: {
+                nomeVacina: '',
+                dataAplicacao: '',
+                dataReforco: ''
+            },
+            vaccineErrors: {},
+            savingVaccine: false,
+            today: new Date().toISOString().split('T')[0],
             alert: {
                 show: false,
                 type: 'success',
@@ -467,6 +568,83 @@ const DashboardComponent = {
         viewPetDetails(pet) {
             // Redireciona para a página de detalhes do pet
             window.location.href = `/pets/${pet.id}`;
+        },
+
+        openAddVaccineModal(pet) {
+            this.selectedPet = pet;
+            this.vaccineForm = {
+                nomeVacina: '',
+                dataAplicacao: '',
+                dataReforco: ''
+            };
+            this.vaccineErrors = {};
+            this.showVaccineModal = true;
+        },
+
+        closeVaccineModal() {
+            this.showVaccineModal = false;
+            this.selectedPet = null;
+            this.vaccineForm = {
+                nomeVacina: '',
+                dataAplicacao: '',
+                dataReforco: ''
+            };
+            this.vaccineErrors = {};
+        },
+
+        async saveVaccine() {
+            // Validação
+            this.vaccineErrors = {};
+            let hasError = false;
+
+            if (!this.vaccineForm.nomeVacina || this.vaccineForm.nomeVacina.trim() === '') {
+                this.vaccineErrors.nomeVacina = 'Nome da vacina é obrigatório';
+                hasError = true;
+            }
+
+            if (!this.vaccineForm.dataAplicacao) {
+                this.vaccineErrors.dataAplicacao = 'Data de aplicação é obrigatória';
+                hasError = true;
+            }
+
+            if (this.vaccineForm.dataReforco && this.vaccineForm.dataAplicacao) {
+                if (new Date(this.vaccineForm.dataReforco) <= new Date(this.vaccineForm.dataAplicacao)) {
+                    this.vaccineErrors.dataReforco = 'Data de reforço deve ser posterior à data de aplicação';
+                    hasError = true;
+                }
+            }
+
+            if (hasError) {
+                return;
+            }
+
+            this.savingVaccine = true;
+
+            try {
+                const response = await fetch(`/api/pets/${this.selectedPet.id}/vacinas`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(this.vaccineForm)
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.sucesso) {
+                    this.showAlert('success', data.mensagem, 'fas fa-check-circle');
+                    this.closeVaccineModal();
+                    this.loadDashboard(); // Recarregar para atualizar as estatísticas
+                } else {
+                    this.showAlert('error', data.mensagem || 'Erro ao cadastrar vacina', 'fas fa-exclamation-circle');
+                }
+            } catch (error) {
+                console.error('Erro ao salvar vacina:', error);
+                this.showAlert('error', 'Erro ao conectar com o servidor', 'fas fa-exclamation-triangle');
+            } finally {
+                this.savingVaccine = false;
+            }
         },
 
         logout() {

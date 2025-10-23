@@ -26,8 +26,7 @@ public class AuthController {
     }
 
     @GetMapping("/cadastro")
-    public String exibirFormularioCadastro(Model model) {
-        model.addAttribute("tutor", new TutorCadastroDTO("", "", ""));
+    public String exibirFormularioCadastroVue() {
         return "auth/cadastro";
     }
 

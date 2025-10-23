@@ -3,14 +3,17 @@ package com.petdoc.controller.rest;
 import com.petdoc.dto.api.dashboard.*;
 import com.petdoc.model.Pet;
 import com.petdoc.model.Tutor;
+import com.petdoc.model.Vacina;
 import com.petdoc.service.PetService;
 import com.petdoc.service.TutorService;
+import com.petdoc.service.VacinaService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -23,10 +26,12 @@ public class DashboardApiController {
 
     private final PetService petService;
     private final TutorService tutorService;
+    private final VacinaService vacinaService;
 
-    public DashboardApiController(PetService petService, TutorService tutorService) {
+    public DashboardApiController(PetService petService, TutorService tutorService, VacinaService vacinaService) {
         this.petService = petService;
         this.tutorService = tutorService;
+        this.vacinaService = vacinaService;
     }
 
     /**
@@ -50,8 +55,21 @@ public class DashboardApiController {
                         .collect(Collectors.toList());
             }
 
+            // Calcular estatísticas de vacinas para cada pet
             List<PetDTO> petDTOs = pets.stream()
-                    .map(PetDTO::fromEntity)
+                    .map(pet -> {
+                        List<Vacina> vacinas = vacinaService.listarVacinasPorPet(pet.getId());
+                        int totalVacinas = vacinas.size();
+                        int vacinasVencidas = (int) vacinas.stream()
+                                .filter(v -> v.getDataReforco() != null && v.getDataReforco().isBefore(LocalDate.now()))
+                                .count();
+                        int vacinasProximas = (int) vacinas.stream()
+                                .filter(v -> v.getDataReforco() != null &&
+                                        !v.getDataReforco().isBefore(LocalDate.now()) &&
+                                        v.getDataReforco().isBefore(LocalDate.now().plusDays(30)))
+                                .count();
+                        return PetDTO.fromEntityWithVaccineStats(pet, totalVacinas, vacinasVencidas, vacinasProximas);
+                    })
                     .collect(Collectors.toList());
 
             DashboardDTO.KPIsDTO kpis = new DashboardDTO.KPIsDTO(

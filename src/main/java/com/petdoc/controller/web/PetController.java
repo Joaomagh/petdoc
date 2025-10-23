@@ -105,12 +105,7 @@ public class PetController {
 
     @GetMapping("/{id}")
     public String exibirDetalhesDoPet(@PathVariable Long id, Model model) {
-
-        Pet pet = petService.buscarPetPorId(id);
-        List<Vacina> vacinas = vacinaService.listarVacinasPorPet(id);
-
-        model.addAttribute("pet", pet);
-        model.addAttribute("vacinas", vacinas);
+        // Redireciona para a versão Vue.js moderna
         return "pets/pet-detalhes";
     }
 }

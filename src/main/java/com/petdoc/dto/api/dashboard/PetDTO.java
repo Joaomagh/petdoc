@@ -12,7 +12,10 @@ public record PetDTO(
         String especie,
         String raca,
         LocalDate dataNascimento,
-        String idadeFormatada
+        String idadeFormatada,
+        Integer totalVacinas,
+        Integer vacinasVencidas,
+        Integer vacinasProximas
 ) {
     public static PetDTO fromEntity(Pet pet) {
         return new PetDTO(
@@ -21,7 +24,24 @@ public record PetDTO(
                 pet.getEspecie(),
                 pet.getRaca(),
                 pet.getDataNascimento(),
-                pet.getIdadeFormatada()
+                pet.getIdadeFormatada(),
+                0,  // Será calculado no controller
+                0,  // Será calculado no controller
+                0   // Será calculado no controller
+        );
+    }
+
+    public static PetDTO fromEntityWithVaccineStats(Pet pet, int totalVacinas, int vacinasVencidas, int vacinasProximas) {
+        return new PetDTO(
+                pet.getId(),
+                pet.getNome(),
+                pet.getEspecie(),
+                pet.getRaca(),
+                pet.getDataNascimento(),
+                pet.getIdadeFormatada(),
+                totalVacinas,
+                vacinasVencidas,
+                vacinasProximas
         );
     }
 }

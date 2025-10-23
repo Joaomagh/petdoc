@@ -13,7 +13,7 @@ public record DashboardDTO(
     public record KPIsDTO(
             int totalPets,
             int vacinasDadas,
-            int registrosSaude,
+            int vacinasVencidas,
             int visitasMarcadas
     ) {}
 }
