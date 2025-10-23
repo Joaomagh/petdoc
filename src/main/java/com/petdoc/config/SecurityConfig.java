@@ -42,11 +42,11 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
                 .authorizeHttpRequests(authorize -> authorize
+                        // == Permissões Públicas ==
                         .requestMatchers("/css/**", "/js/**", "/images/**").permitAll()
                         .requestMatchers("/login", "/cadastro").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/swagger-ui/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**").permitAll()
+                        // == Permissões Protegidas ==
                         .requestMatchers("/dashboard").authenticated()
                         .requestMatchers("/api/dashboard/**", "/api/racas", "/api/pets/**").authenticated()
                         .anyRequest().authenticated()
