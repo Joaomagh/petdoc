@@ -335,13 +335,17 @@ const PetDetalhesComponent = {
 
         formatDate(dateString) {
             if (!dateString) return 'N/A';
-            const date = new Date(dateString);
+            // Parse date as local date to avoid timezone issues
+            const [year, month, day] = dateString.split('-');
+            const date = new Date(year, month - 1, day);
             return date.toLocaleDateString('pt-BR');
         },
 
         isOverdue(dateString) {
             if (!dateString) return false;
-            const date = new Date(dateString);
+            // Parse date as local date to avoid timezone issues
+            const [year, month, day] = dateString.split('-');
+            const date = new Date(year, month - 1, day);
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             return date < today;
@@ -349,10 +353,14 @@ const PetDetalhesComponent = {
 
         isUpcoming(dateString) {
             if (!dateString) return false;
-            const date = new Date(dateString);
+            // Parse date as local date to avoid timezone issues
+            const [year, month, day] = dateString.split('-');
+            const date = new Date(year, month - 1, day);
             const today = new Date();
+            today.setHours(0, 0, 0, 0);
             const thirtyDaysFromNow = new Date();
             thirtyDaysFromNow.setDate(today.getDate() + 30);
+            thirtyDaysFromNow.setHours(0, 0, 0, 0);
             return date >= today && date <= thirtyDaysFromNow;
         },
 
