@@ -122,6 +122,16 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <plugin>
+                <groupId>org.flywaydb</groupId>
+                <artifactId>flyway-maven-plugin</artifactId>
+                <version>10.10.0</version> <!-- Usando a versão que apareceu no seu log de erro -->
+                <configuration>
+                    <url>jdbc:postgresql://localhost:5432/petdoc_db</url>
+                    <user>petdoc_user</user>
+                    <password>postgres123</password>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
