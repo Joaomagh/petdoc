@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Lembrete de Vacina</title>
+</head>
+<body style="font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f4f4f4;">
+<table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f4f4f4;">
+    <tr>
+        <td align="center" style="padding: 20px 0;">
+            <table width="600" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                <tr>
+                    <td align="center" style="padding: 30px; background-color: #e0ffed; border-top-left-radius: 8px; border-top-right-radius: 8px;">
+                        <img th:src="@{${logoUrl}}" alt="PetDoc Logo" width="60" style="display: block; border-radius: 50%;">
+                        <h1 style="color: #000000; margin-top: 10px; margin-bottom: 0;">PetDoc</h1>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 40px 30px;">
+                        <h2 style="color: #333;">Olá, <span th:text="${nomeTutor}">Bruno</span>!</h2>
+                        <p style="color: #555; line-height: 1.6;">
+                            Este é um lembrete automático do PetDoc.
+                        </p>
+                        <p style="color: #555; line-height: 1.6;">
+                            A vacina <strong style="color: #006A71" th:text="${nomeVacina}">V10</strong> do seu pet <strong style="color: #006A71" th:text="${nomePet}">Jacó</strong> está com o reforço agendado para <strong th:text="${tipoAviso}">HOJE</strong>:
+                        </p>
+                        <div style="background-color: #f9f9f9; padding: 15px; border-radius: 8px; text-align: center; margin: 20px 0;">
+                            <span style="font-size: 1.2rem; color: #333; font-weight: bold;" th:text="${dataReforcoFormatada}">28/10/2025</span>
+                        </div>
+                        <p style="color: #555; line-height: 1.6;">
+                            Não se esqueça de agendar a visita ao veterinário!
+                        </p>
+                        <div style="text-align: center; margin-top: 30px;">
+                            <a th:href="@{${dashboardUrl}}" style="background-color: #006A71; color: #ffffff; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+                                Acessar o PetDoc
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="center" style="padding: 20px 30px; background-color: #f9f9f9; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;">
+                        <p style="color: #999; font-size: 0.8rem;">
+                            © 2025 PetDoc. Todos os direitos reservados.<br>
+                            Este é um e-mail automático, por favor não responda.
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
