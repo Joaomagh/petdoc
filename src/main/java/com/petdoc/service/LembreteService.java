@@ -7,8 +7,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.thymeleaf.context.Context;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -16,29 +18,32 @@ public class LembreteService {
 
     private static final Logger log = LoggerFactory.getLogger(LembreteService.class);
     private final VacinaRepository vacinaRepository;
+    private final EmailService emailService;
 
-    public LembreteService(VacinaRepository vacinaRepository) {
+    public LembreteService(VacinaRepository vacinaRepository, EmailService emailService) {
         this.vacinaRepository = vacinaRepository;
+        this.emailService = emailService;
     }
 
     /**
-     * CENÁRIO DE PRODUÇÃO:
+     * PARA PRODUÇÃO:
+     * roda 8:00 AM
      */
     @Scheduled(cron = "0 0 8 * * ?")
     @Profile("prod")
     public void verificarLembretesProducao() {
         log.info("[PERFIL PROD] Iniciando verificação diária de lembretes...");
-        executarVerificacao(30);
+        executarVerificacao(15);
         executarVerificacao(7);
         executarVerificacao(1);
         log.info("[PERFIL PROD] Verificação diária concluída.");
     }
 
     /**
-     * CENÁRIO DE TESTE / DESENVOLVIMENTO:
-     * Roda a cada 60 segundos.
+     * PARA TESTE / DESENVOLVIMENTO:
+     * Roda a cada 30 min.
      */
-    @Scheduled(fixedRate = 60000)
+    @Scheduled(fixedRate = 1800000)
     @Profile("dev")
     public void verificarLembretesDesenvolvimento() {
         log.info("[PERFIL DEV] Verificando lembretes (a cada 1 minuto)...");
@@ -72,33 +77,26 @@ public class LembreteService {
      * A lógica de e-mail será adicionada aqui nas proximas sprints.
      */
     private void enviarLembrete(Vacina vacina, String tipoAviso) {
+        String emailPara = vacina.getPet().getTutor().getEmail();
+        String nomeTutor = vacina.getPet().getTutor().getNome();
+        String nomePet = vacina.getPet().getNome();
+        String nomeVacina = vacina.getNomeVacina();
+        String dataFormatada = vacina.getDataReforco().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
 
-        // Por enquanto só imprimindo o lembrete no log
         log.warn("   - LEMBRETE ({}): Vacina: {}, Pet: {}, Dono: {}",
-                tipoAviso,
-                vacina.getNomeVacina(),
-                vacina.getPet().getNome(),
-                vacina.getPet().getTutor().getEmail());
+                tipoAviso, nomeVacina, nomePet, emailPara);
 
-        // 2. LÓGICA DE E-MAIL (PARA O FUTURO)
-        /*
-         *
-         * try {
-         * String assunto = String.format("Lembrete de Reforço (%s): %s - %s",
-         * tipoAviso, vacina.getPet().getNome(), vacina.getNomeVacina());
-         * * String corpoEmail = String.format(
-         * "Olá %s,\n\nEste é um lembrete de que a vacina '%s' do seu pet '%s' precisa do reforço %s (%s).\n\nEquipe PetDoc",
-         * vacina.getPet().getTutor().getNome(),
-         * vacina.getNomeVacina(),
-         * vacina.getPet().getNome(),
-         * tipoAviso,
-         * vacina.getDataReforco()
-         * );
-         * * emailService.enviarEmail(vacina.getPet().getTutor().getEmail(), assunto, corpoEmail);
-         * log.info("   -> E-mail de lembrete enviado para {}", vacina.getPet().getTutor().getEmail());
-         * * } catch (Exception e) {
-         * log.error("   -> Falha ao enviar e-mail de lembrete para {}", vacina.getPet().getTutor().getEmail(), e);
-         * }
-         */
+        Context context = new Context();
+        context.setVariable("nomeTutor", nomeTutor);
+        context.setVariable("nomePet", nomePet);
+        context.setVariable("nomeVacina", nomeVacina);
+        context.setVariable("tipoAviso", tipoAviso.toLowerCase());
+        context.setVariable("dataReforcoFormatada", dataFormatada);
+        context.setVariable("dashboardUrl", "http://localhost:8080/dashboard");
+        context.setVariable("logoUrl", "cid:petdoc-logo.png");
+
+        String assunto = String.format("Lembrete de Reforço PetDoc: %s (%s)", nomePet, nomeVacina);
+
+        emailService.enviarEmailHtml(emailPara, assunto, "lembrete-vacina.html", context);
     }
 }
