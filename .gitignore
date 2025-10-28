@@ -11,11 +11,6 @@
 /target/
 *.log
 
-# Arquivos gerados pelo Maven Wrapper
-# Ignora a pasta .mvn, mas mantém o arquivo de propriedades do wrapper
-.mvn/
-!/.mvn/wrapper/maven-wrapper.properties
-
 # --- ARQUIVOS DE IDE E FERRAMENTAS ---
 
 ### IntelliJ IDEA ###
