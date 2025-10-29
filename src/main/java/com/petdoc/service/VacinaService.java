@@ -10,6 +10,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate; // Importar LocalDate
 import java.util.List;
 
 @Service
@@ -25,6 +26,20 @@ public class VacinaService {
         this.vacinaRepository = vacinaRepository;
         this.petService = petService;
         this.usuarioLogadoService = usuarioLogadoService;
+    }
+
+    public long contarTotalVacinasPorTutor(Long tutorId) {
+        return vacinaRepository.countByPetTutorId(tutorId);
+    }
+
+    public long contarVacinasVencidas(Long tutorId) {
+        // A data de referência é hoje
+        return vacinaRepository.countByPetTutorIdAndDataReforcoBefore(tutorId, LocalDate.now());
+    }
+
+    public long contarLembretesAtivos(Long tutorId) {
+        // A data de referência é hoje
+        return vacinaRepository.countByPetTutorIdAndDataReforcoGreaterThanEqual(tutorId, LocalDate.now());
     }
 
     @Transactional
