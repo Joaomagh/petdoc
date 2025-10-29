@@ -45,6 +45,12 @@ public class DashboardApiController {
     ) {
         try {
             Tutor tutor = tutorService.buscarTutorPorEmail(authentication.getName());
+            Long tutorId = tutor.getId();
+            long totalPets = petService.contarPetsPorTutor(tutorId);
+            long totalVacinas = vacinaService.contarTotalVacinasPorTutor(tutorId);
+            long totalVencidas = vacinaService.contarVacinasVencidas(tutorId);
+            long totalLembretes = vacinaService.contarLembretesAtivos(tutorId);
+
             List<Pet> pets = petService.listarPetsDoTutor(especie);
 
             if (busca != null && !busca.trim().isEmpty()) {
@@ -55,28 +61,27 @@ public class DashboardApiController {
                         .collect(Collectors.toList());
             }
 
-            // Calcular estatísticas de vacinas para cada pet
             List<PetDTO> petDTOs = pets.stream()
                     .map(pet -> {
                         List<Vacina> vacinas = vacinaService.listarVacinasPorPet(pet.getId());
-                        int totalVacinas = vacinas.size();
-                        int vacinasVencidas = (int) vacinas.stream()
+                        int totalVacinasPet = vacinas.size();
+                        int vacinasVencidasPet = (int) vacinas.stream()
                                 .filter(v -> v.getDataReforco() != null && v.getDataReforco().isBefore(LocalDate.now()))
                                 .count();
-                        int vacinasProximas = (int) vacinas.stream()
+                        int vacinasProximasPet = (int) vacinas.stream()
                                 .filter(v -> v.getDataReforco() != null &&
                                         !v.getDataReforco().isBefore(LocalDate.now()) &&
                                         v.getDataReforco().isBefore(LocalDate.now().plusDays(30)))
                                 .count();
-                        return PetDTO.fromEntityWithVaccineStats(pet, totalVacinas, vacinasVencidas, vacinasProximas);
+                        return PetDTO.fromEntityWithVaccineStats(pet, totalVacinasPet, vacinasVencidasPet, vacinasProximasPet);
                     })
                     .collect(Collectors.toList());
 
             DashboardDTO.KPIsDTO kpis = new DashboardDTO.KPIsDTO(
-                    pets.size(), // total de pets (OK: implementado)
-                    0,           // vacinas dadas (TODO: implementar)
-                    0,           // registros de saúde (TODO: implementar)
-                    0            // visitas marcadas (TODO: implementar)
+                    (int) totalPets,
+                    (int) totalVacinas,
+                    (int) totalVencidas,
+                    (int) totalLembretes
             );
 
             DashboardDTO dashboard = new DashboardDTO(petDTOs, kpis, tutor.getNome());
@@ -88,9 +93,6 @@ public class DashboardApiController {
         }
     }
 
-    /**
-     * Endpoint para criar um novo pet
-     */
     @PostMapping("/pets")
     public ResponseEntity<PetResponseDTO> criarPet(
             @Valid @RequestBody PetCadastroRequestDTO petDTO,
@@ -153,9 +155,6 @@ public class DashboardApiController {
         }
     }
 
-    /**
-     * Endpoint para excluir um pet
-     */
     @DeleteMapping("/pets/{id}")
     public ResponseEntity<PetResponseDTO> excluirPet(
             @PathVariable Long id,
