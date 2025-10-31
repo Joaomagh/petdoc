@@ -20,26 +20,18 @@ public class DashboardController {
     }
 
     /**
-     * Exibe a página principal do dashboard.
-     * Busca a lista de pets do usuário logado e a envia para a view.
-     */
-
-   /* @GetMapping("/dashboard")
-    public String exibirDashboard(Model model, @RequestParam(name = "especie", required = false) String especieFiltro) {
-
-        List<Pet> petsDoTutor = petService.listarPetsDoTutor(especieFiltro);
-        model.addAttribute("pets", petsDoTutor);
-        model.addAttribute("especieFiltro", especieFiltro);
-        model.addAttribute("petDTO", new PetCadastroDTO(null, null, null, null));
-
-        return "dashboard";
-    }*/
-
-    /**
      * Exibe a versão moderna do dashboard com Vue.js
      */
     @GetMapping("/dashboard")
     public String exibirDashboardVue() {
         return "dashboard";
+    }
+
+    /**
+     * Exibe a página de perfil do usuário com Vue.js
+     */
+    @GetMapping("/perfil")
+    public String exibirPerfil() {
+        return "perfil/index";
     }
 }

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Editar Perfil - PetDoc</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+    <link rel="stylesheet" href="/css/profile-vue.css">
+    <link rel="stylesheet" href="/css/components.css">
+
+    <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+</head>
+<body>
+<!-- Container do app Vue -->
+<div id="app">
+    <profile-component></profile-component>
+</div>
+
+<script src="/js/components/HeaderComponent.js"></script>
+<script src="/js/components/FooterComponent.js"></script>
+<script src="/js/components/ProfileComponent.js"></script>
+
+<!-- Inicialização do App Vue -->
+<script>
+    const { createApp } = Vue;
+
+    const app = createApp({
+        components: {
+            'profile-component': ProfileComponent
+        }
+    });
+
+    app.mount('#app');
+</script>
+</body>
+</html>
