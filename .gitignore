@@ -1,11 +1,7 @@
 # Arquivos de Configuração e Segredos
 .env
-*.properties
-!/.mvn/wrapper/maven-wrapper.properties
-# Não ignorar arquivos de configuração de exemplo
-!application.properties
-!src/main/resources/application-dev.properties.example
-!application-prod.properties.example
+src/main/resources/application-dev.properties
+src/main/resources/application-prod.properties
 
 # Arquivos de Build e Log do Maven
 /target/

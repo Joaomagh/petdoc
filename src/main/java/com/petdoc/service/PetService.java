@@ -23,6 +23,10 @@ public class PetService {
         this.usuarioLogadoService = usuarioLogadoService;
     }
 
+    public long contarPetsPorTutor(Long tutorId) {
+        return petRepository.countByTutorId(tutorId);
+    }
+
     @Transactional
     public void salvarPet(PetCadastroDTO dto) {
         Tutor tutorLogado = usuarioLogadoService.getTutorAutenticado();
@@ -94,10 +98,6 @@ public class PetService {
             return Collections.emptyList();
         }
     }
-
-    /**
-     * Salva um pet (para uso na API REST)
-     */
     @Transactional
     public Pet salvarPet(Pet pet) {
         return petRepository.save(pet);
