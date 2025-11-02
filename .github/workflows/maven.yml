@@ -22,7 +22,7 @@ jobs:
           - 5432:5432
         # Verifica saúde do banco de dados antes de iniciar os testes
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
