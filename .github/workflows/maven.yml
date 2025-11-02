@@ -9,6 +9,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      dependency-graph: write
 
     # Inicia aqui o serviço de banco de dados
     services:
