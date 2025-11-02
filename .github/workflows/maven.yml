@@ -12,7 +12,6 @@ jobs:
     permissions:
       contents: write
 
-    # Inicia aqui o serviço de banco de dados
     services:
       postgres:
         image: postgres:15
@@ -22,7 +21,7 @@ jobs:
           POSTGRES_DB: petdoc_test
         ports:
           - 5432:5432
-        # Verifica saúde do banco de dados antes de iniciar os testes
+        # Verificando aqui a saúde do banco de dados antes de iniciar os testes
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 10s
