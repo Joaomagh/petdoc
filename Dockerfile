@@ -8,6 +8,7 @@ COPY mvnw.cmd .
 RUN mvn dependency:go-offline
 
 COPY src ./src
+RUN chmod +x ./mvnw
 RUN ./mvnw clean package -DskipTests
 
 FROM eclipse-temurin:21-jre-jammy
