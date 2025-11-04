@@ -32,24 +32,62 @@ const HeaderComponent = {
                         Olá, <strong>{{ primeiroNome }}</strong>!
                     </span>
                 </div>
-                <button @click="logout" class="btn-logout" title="Sair">
-                    <i class="fas fa-sign-out-alt"></i>
-                    <span class="logout-text">Sair</span>
-                </button>
+                <div class="dropdown-menu-container" ref="dropdownContainer">
+                    <button @click="toggleDropdown" class="btn-account" title="Minha Conta">
+                        <i class="fas fa-cog"></i>
+                        <span class="account-text">Minha Conta</span>
+                        <i class="fas fa-chevron-down dropdown-icon" :class="{ 'rotate': showDropdown }"></i>
+                    </button>
+                    <transition name="dropdown-fade">
+                        <div v-if="showDropdown" class="dropdown-menu" @click.stop>
+                            <a href="/perfil" class="dropdown-item">
+                                <i class="fas fa-user-edit"></i>
+                                <span>Editar Perfil</span>
+                            </a>
+                            <button @click="logout" class="dropdown-item">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>Sair</span>
+                            </button>
+                        </div>
+                    </transition>
+                </div>
             </div>
         </div>
     </header>
     `,
+    data() {
+        return {
+            showDropdown: false
+        };
+    },
     computed: {
         primeiroNome() {
             if (!this.tutorNome) return 'Usuário';
             return this.tutorNome.split(' ')[0];
         }
     },
+    mounted() {
+        // Fechar dropdown quando clicar fora
+        document.addEventListener('click', this.closeDropdown);
+    },
+    beforeUnmount() {
+        document.removeEventListener('click', this.closeDropdown);
+    },
     methods: {
+        toggleDropdown() {
+            this.showDropdown = !this.showDropdown;
+        },
+        closeDropdown(event) {
+            if (!this.showDropdown) {
+                return;
+            }
+            if (this.$refs.dropdownContainer && this.$refs.dropdownContainer.contains(event.target)) {
+                return;
+            }
+            this.showDropdown = false;
+        },
         logout() {
             if (confirm('Tem certeza que deseja sair?')) {
-                // Criar um formulário para fazer logout via POST
                 const form = document.createElement('form');
                 form.method = 'POST';
                 form.action = '/logout';

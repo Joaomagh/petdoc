@@ -6,10 +6,11 @@ O Pet Doc é uma plataforma digital para centralizar e gerenciar o histórico de
 
 ## ✨ Funcionalidades (MVP)
 
--   [ ] **Cadastro de Tutores e Pets:** Gerenciamento centralizado das informações dos animais.
--   [ ] **Carteira de Vacinação Digital:** Registro completo do histórico de vacinas.
--   [ ] **Lembretes Automáticos:** Notificações por e-mail sobre as próximas doses.
--   [ ] **Autenticação Segura:** Acesso protegido por login e senha com controle de sessão.
+-   [x] **Cadastro de Tutores e Pets:** Gerenciamento centralizado das informações dos animais.
+-   [x] **Carteira de Vacinação Digital:** Registro completo do histórico de vacinas.
+-   [x] **Lembretes Automáticos:** Notificações por e-mail sobre as próximas doses.
+-   [x] **Autenticação Segura:** Acesso protegido por login e senha com controle de sessão.
+-   [x] **Gerenciamento de Perfil:** Atualização de dados pessoais e alteração de senha.
 
 ## 🏛️ Arquitetura do Projeto
 
@@ -154,9 +155,10 @@ O script irá automaticamente verificar suas dependências, iniciar o container 
 
 A aplicação agora possui uma **interface moderna** implementada com Vue.js 3:
 
-### Página de Login Modernizada
+### Páginas Modernizadas (Vue.js)
 
-Acesse: **`http://localhost:8080/login`**
+#### Página de Login
+**URL**: **`http://localhost:8080/login`**
 
 **Características**:
 - ✨ Design moderno e responsivo
@@ -167,9 +169,17 @@ Acesse: **`http://localhost:8080/login`**
 - 📱 Totalmente responsivo (mobile-first)
 - 🚀 Performance otimizada
 
-### Dashboard Modernizado
+#### Página de Cadastro
+**URL**: **`http://localhost:8080/cadastro`**
 
-Acesse: **`http://localhost:8080/dashboard-vue`** (após fazer login)
+**Características**:
+- 📝 Formulário moderno de registro
+- ✅ Validação em tempo real
+- 🔒 Confirmação de senha
+- 📱 Design responsivo
+
+#### Dashboard
+**URL**: **`http://localhost:8080/dashboard`** (após fazer login)
 
 **Características**:
 - 📊 KPIs visuais e interativos
@@ -181,3 +191,55 @@ Acesse: **`http://localhost:8080/dashboard-vue`** (após fazer login)
 - 📱 Totalmente responsivo
 - ⚡ Carregamento dinâmico via API REST
 - 🔄 Atualizações sem reload de página
+
+#### Perfil do Usuário
+**URL**: **`http://localhost:8080/perfil`** (após fazer login)
+
+**Características**:
+- 👤 Gerenciamento de informações pessoais (nome, email)
+- 🔐 Alteração segura de senha
+- ✅ Validação em tempo real
+- 💾 Salvamento via API REST
+- 📱 Design responsivo e moderno
+- 🎨 Interface consistente com o restante da aplicação
+
+#### Detalhes do Pet
+**URL**: **`http://localhost:8080/pets/{id}`** (após fazer login)
+
+**Características**:
+- 📋 Visualização completa dos dados do pet
+- 💉 Histórico de vacinação
+- ➕ Adicionar/editar vacinas
+- 📅 Visualização de datas de reforço
+- 🎨 Cards visuais e interativos
+- 📱 Totalmente responsivo
+
+### API REST Endpoints
+
+A aplicação expõe os seguintes endpoints REST modernos:
+
+#### Autenticação
+- `POST /api/auth/login` - Login de usuário
+- `POST /api/auth/registro` - Registro de novo usuário
+- `GET /api/auth/status` - Verificar status de autenticação
+
+#### Dashboard
+- `GET /api/dashboard` - Obter dados do dashboard com pets e KPIs
+- `POST /api/dashboard/pets` - Criar novo pet
+- `PUT /api/dashboard/pets/{id}` - Atualizar pet
+- `DELETE /api/dashboard/pets/{id}` - Excluir pet
+
+#### Pets e Vacinas
+- `GET /api/pets/{id}` - Obter detalhes de um pet
+- `POST /api/pets/{petId}/vacinas` - Adicionar vacina
+- `GET /api/pets/{petId}/vacinas/{vacinaId}` - Obter vacina específica
+- `PUT /api/pets/{petId}/vacinas/{vacinaId}` - Atualizar vacina
+- `DELETE /api/pets/{petId}/vacinas/{vacinaId}` - Excluir vacina
+
+#### Perfil
+- `GET /api/perfil` - Obter dados do perfil do usuário
+- `PUT /api/perfil` - Atualizar informações do perfil
+- `PUT /api/perfil/senha` - Alterar senha
+
+#### Raças
+- `GET /api/racas?especie={especie}` - Listar raças por espécie
