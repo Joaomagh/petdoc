@@ -80,7 +80,7 @@ public class LembreteService {
         String emailPara = vacina.getPet().getTutor().getEmail();
         String nomeTutor = vacina.getPet().getTutor().getNome();
         String nomePet = vacina.getPet().getNome();
-        String nomeVacina = vacina.getNomeVacina();
+        String nomeVacina = vacina.getNomeVacinaCompleto();
         String dataFormatada = vacina.getDataReforco().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
 
         log.warn("   - LEMBRETE ({}): Vacina: {}, Pet: {}, Dono: {}",
