@@ -4,13 +4,14 @@ import com.petdoc.dto.web.VacinaCadastroDTO;
 import com.petdoc.model.Pet;
 import com.petdoc.model.Tutor;
 import com.petdoc.model.Vacina;
+import com.petdoc.model.VacinaModelo;
 import com.petdoc.repository.VacinaRepository;
 import com.petdoc.security.UsuarioLogadoService;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate; // Importar LocalDate
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -19,13 +20,16 @@ public class VacinaService {
     private final VacinaRepository vacinaRepository;
     private final PetService petService;
     private final UsuarioLogadoService usuarioLogadoService;
+    private final VacinaModeloService vacinaModeloService;
 
     public VacinaService(VacinaRepository vacinaRepository,
                          PetService petService,
-                         UsuarioLogadoService usuarioLogadoService) {
+                         UsuarioLogadoService usuarioLogadoService,
+                         VacinaModeloService vacinaModeloService) {
         this.vacinaRepository = vacinaRepository;
         this.petService = petService;
         this.usuarioLogadoService = usuarioLogadoService;
+        this.vacinaModeloService = vacinaModeloService;
     }
 
     public long contarTotalVacinasPorTutor(Long tutorId) {
@@ -47,7 +51,7 @@ public class VacinaService {
         Pet pet = petService.buscarPetPorId(petId);
 
         Vacina novaVacina = new Vacina();
-        novaVacina.setNomeVacina(dto.nomeVacina());
+        novaVacina.setNomeCustomizado(dto.nomeVacina());
         novaVacina.setDataAplicacao(dto.dataAplicacao());
         novaVacina.setDataReforco(dto.dataReforco());
         novaVacina.setPet(pet);
@@ -57,6 +61,50 @@ public class VacinaService {
 
     @Transactional
     public Vacina salvarVacina(Vacina vacina) {
+        return vacinaRepository.save(vacina);
+    }
+
+    @Transactional
+    public Vacina criarVacina(Pet pet, Long vacinaModeloId, String nomeCustomizado,
+                              LocalDate dataAplicacao, LocalDate dataReforco, String lote) {
+        Vacina vacina = new Vacina();
+        vacina.setPet(pet);
+        vacina.setDataAplicacao(dataAplicacao);
+        vacina.setDataReforco(dataReforco);
+        vacina.setLote(lote);
+
+        if (vacinaModeloId != null) {
+            VacinaModelo modelo = vacinaModeloService.buscarPorId(vacinaModeloId);
+            vacina.setVacinaModelo(modelo);
+        } else if (nomeCustomizado != null && !nomeCustomizado.trim().isEmpty()) {
+            vacina.setNomeCustomizado(nomeCustomizado);
+        } else {
+            throw new IllegalArgumentException("É necessário selecionar uma vacina do catálogo ou informar um nome customizado");
+        }
+
+        return vacinaRepository.save(vacina);
+    }
+
+    @Transactional
+    public Vacina atualizarVacina(Long vacinaId, Long vacinaModeloId, String nomeCustomizado,
+                                  LocalDate dataAplicacao, LocalDate dataReforco, String lote) {
+        Vacina vacina = buscarVacinaDoTutorLogado(vacinaId);
+
+        vacina.setDataAplicacao(dataAplicacao);
+        vacina.setDataReforco(dataReforco);
+        vacina.setLote(lote);
+
+        if (vacinaModeloId != null) {
+            VacinaModelo modelo = vacinaModeloService.buscarPorId(vacinaModeloId);
+            vacina.setVacinaModelo(modelo);
+            vacina.setNomeCustomizado(null); // Limpar nome customizado se usar modelo
+        } else if (nomeCustomizado != null && !nomeCustomizado.trim().isEmpty()) {
+            vacina.setNomeCustomizado(nomeCustomizado);
+            vacina.setVacinaModelo(null); // Limpar modelo se usar nome customizado
+        } else {
+            throw new IllegalArgumentException("É necessário selecionar uma vacina do catálogo ou informar um nome customizado");
+        }
+
         return vacinaRepository.save(vacina);
     }
 
@@ -73,7 +121,8 @@ public class VacinaService {
     public void atualizarVacina(Long vacinaId, VacinaCadastroDTO dto) {
         Vacina vacinaParaAtualizar = buscarVacinaDoTutorLogado(vacinaId);
 
-        vacinaParaAtualizar.setNomeVacina(dto.nomeVacina());
+        // Use nome_customizado instead of nome_vacina (deprecated column)
+        vacinaParaAtualizar.setNomeCustomizado(dto.nomeVacina());
         vacinaParaAtualizar.setDataAplicacao(dto.dataAplicacao());
         vacinaParaAtualizar.setDataReforco(dto.dataReforco());
 

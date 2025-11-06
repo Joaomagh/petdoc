@@ -256,17 +256,58 @@ const DashboardComponent = {
             <div class="modal-body">
               <form @submit.prevent="saveVaccine">
                 <div class="form-group">
-                  <label for="vaccineNome" class="form-label required">Nome da Vacina</label>
-                  <input
-                    id="vaccineNome"
-                    v-model="vaccineForm.nomeVacina"
-                    type="text"
+                  <label for="vaccineModelo" class="form-label required">Selecione a Vacina</label>
+                  <select
+                    id="vaccineModelo"
+                    v-model="vaccineForm.vacinaModeloId"
                     class="form-input"
-                    :class="{ 'input-error': vaccineErrors.nomeVacina }"
-                    placeholder="Ex: V10, Antirrábica, Gripe Canina"
+                    :class="{ 'input-error': vaccineErrors.vacinaModeloId }"
+                    @change="onVacinaModeloChange"
                     required
                   >
-                  <span v-if="vaccineErrors.nomeVacina" class="error-message">{{ vaccineErrors.nomeVacina }}</span>
+                    <option :value="null" disabled>Selecione uma vacina...</option>
+                    <optgroup v-for="tipo in vacinasTipos" :key="tipo" :label="tipo">
+                      <option 
+                        v-for="vacina in getVacinasPorTipo(tipo)" 
+                        :key="vacina.id" 
+                        :value="vacina.id"
+                        :title="vacina.descricao"
+                      >
+                        {{ vacina.nome }}
+                      </option>
+                    </optgroup>
+                    <option value="outra">Outra...</option>
+                  </select>
+                  <span v-if="vaccineErrors.vacinaModeloId" class="error-message">{{ vaccineErrors.vacinaModeloId }}</span>
+                </div>
+
+                <div v-if="isOutraVacina" class="form-group">
+                  <label for="vaccineNomeCustomizado" class="form-label required">Nome da Vacina (Customizado)</label>
+                  <input
+                    id="vaccineNomeCustomizado"
+                    v-model="vaccineForm.nomeCustomizado"
+                    type="text"
+                    class="form-input"
+                    :class="{ 'input-error': vaccineErrors.nomeCustomizado }"
+                    placeholder="Digite o nome da vacina"
+                    :required="isOutraVacina"
+                  >
+                  <span v-if="vaccineErrors.nomeCustomizado" class="error-message">{{ vaccineErrors.nomeCustomizado }}</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="vaccineLote" class="form-label">Lote da Vacina (Opcional)</label>
+                  <input
+                    id="vaccineLote"
+                    v-model="vaccineForm.lote"
+                    type="text"
+                    class="form-input"
+                    placeholder="Ex: L12345-2024"
+                  >
+                  <small class="form-hint">
+                    <i class="fas fa-info-circle"></i>
+                    Número do lote da vacina, se disponível
+                  </small>
                 </div>
 
                 <div class="form-row">
@@ -364,10 +405,13 @@ const DashboardComponent = {
             showVaccineModal: false,
             selectedPet: null,
             vaccineForm: {
-                nomeVacina: '',
+                vacinaModeloId: null,
+                nomeCustomizado: '',
                 dataAplicacao: '',
-                dataReforco: ''
+                dataReforco: '',
+                lote: ''
             },
+            vacinasModelo: [], // Lista de vacinas do catálogo
             vaccineErrors: {},
             savingVaccine: false,
             today: new Date().toISOString().split('T')[0],
@@ -382,6 +426,21 @@ const DashboardComponent = {
     computed: {
         filteredPets() {
             return this.dashboard.pets;
+        },
+        isOutraVacina() {
+            return this.vaccineForm.vacinaModeloId === 'outra';
+        },
+        vacinasTipos() {
+            // Obter tipos únicos das vacinas (ESSENCIAL e NAO_ESSENCIAL)
+            const tipos = [...new Set(this.vacinasModelo.map(v => v.tipo))];
+            // Ordenar para mostrar ESSENCIAL primeiro
+            return tipos.sort((a, b) => {
+                if (a === 'ESSENCIAL') return -1;
+                if (b === 'ESSENCIAL') return 1;
+                return 0;
+            }).map(tipo => {
+                return tipo === 'ESSENCIAL' ? 'Vacinas Essenciais' : 'Vacinas Não Essenciais';
+            });
         }
     },
     mounted() {
@@ -573,23 +632,53 @@ const DashboardComponent = {
         openAddVaccineModal(pet) {
             this.selectedPet = pet;
             this.vaccineForm = {
-                nomeVacina: '',
+                vacinaModeloId: null,
+                nomeCustomizado: '',
                 dataAplicacao: '',
-                dataReforco: ''
+                dataReforco: '',
+                lote: ''
             };
             this.vaccineErrors = {};
             this.showVaccineModal = true;
+            // Carregar catálogo de vacinas para o pet
+            this.loadVacinasModelo(pet.id);
         },
 
         closeVaccineModal() {
             this.showVaccineModal = false;
             this.selectedPet = null;
             this.vaccineForm = {
-                nomeVacina: '',
+                vacinaModeloId: null,
+                nomeCustomizado: '',
                 dataAplicacao: '',
-                dataReforco: ''
+                dataReforco: '',
+                lote: ''
             };
             this.vaccineErrors = {};
+        },
+
+        async loadVacinasModelo(petId) {
+            try {
+                const response = await fetch(`/api/pets/${petId}/vacinas-modelo`, {
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Erro ao carregar catálogo de vacinas');
+                }
+
+                this.vacinasModelo = await response.json();
+            } catch (error) {
+                console.error('Erro ao carregar catálogo de vacinas:', error);
+                // Não mostrar alerta, pois é uma funcionalidade secundária
+            }
+        },
+
+        onVacinaModeloChange() {
+            // Limpar nome customizado quando selecionar uma vacina do catálogo
+            if (this.vaccineForm.vacinaModeloId !== 'outra') {
+                this.vaccineForm.nomeCustomizado = '';
+            }
         },
 
         async saveVaccine() {
@@ -597,9 +686,16 @@ const DashboardComponent = {
             this.vaccineErrors = {};
             let hasError = false;
 
-            if (!this.vaccineForm.nomeVacina || this.vaccineForm.nomeVacina.trim() === '') {
-                this.vaccineErrors.nomeVacina = 'Nome da vacina é obrigatório';
+            if (!this.vaccineForm.vacinaModeloId) {
+                this.vaccineErrors.vacinaModeloId = 'Selecione uma vacina';
                 hasError = true;
+            }
+
+            if (this.vaccineForm.vacinaModeloId === 'outra') {
+                if (!this.vaccineForm.nomeCustomizado || this.vaccineForm.nomeCustomizado.trim() === '') {
+                    this.vaccineErrors.nomeCustomizado = 'Nome da vacina é obrigatório';
+                    hasError = true;
+                }
             }
 
             if (!this.vaccineForm.dataAplicacao) {
@@ -621,13 +717,22 @@ const DashboardComponent = {
             this.savingVaccine = true;
 
             try {
+                // Preparar payload
+                const payload = {
+                    vacinaModeloId: this.vaccineForm.vacinaModeloId === 'outra' ? null : this.vaccineForm.vacinaModeloId,
+                    nomeCustomizado: this.vaccineForm.vacinaModeloId === 'outra' ? this.vaccineForm.nomeCustomizado : null,
+                    dataAplicacao: this.vaccineForm.dataAplicacao,
+                    dataReforco: this.vaccineForm.dataReforco || null,
+                    lote: this.vaccineForm.lote || null
+                };
+
                 const response = await fetch(`/api/pets/${this.selectedPet.id}/vacinas`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
                     credentials: 'include',
-                    body: JSON.stringify(this.vaccineForm)
+                    body: JSON.stringify(payload)
                 });
 
                 const data = await response.json();
@@ -684,6 +789,11 @@ const DashboardComponent = {
             if (sucessoMsg) {
                 this.showAlert('success', sucessoMsg, 'fas fa-check-circle');
             }
+        },
+
+        getVacinasPorTipo(tipoLabel) {
+            const tipo = tipoLabel === 'Vacinas Essenciais' ? 'ESSENCIAL' : 'NAO_ESSENCIAL';
+            return this.vacinasModelo.filter(v => v.tipo === tipo);
         }
     }
 };

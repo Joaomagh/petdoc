@@ -1,9 +1,3 @@
-CREATE TABLE raca (
-                      id BIGSERIAL PRIMARY KEY,
-                      nome VARCHAR(100) NOT NULL,
-                      especie VARCHAR(50) NOT NULL
-);
-
 -- Popula a tabela com raças de Gato, focando nas mais comuns no Brasil.
 INSERT INTO raca (nome, especie) VALUES
                                      ('Vira-lata (SRD)', 'Gato'),

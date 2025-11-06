@@ -1,17 +1,21 @@
 package com.petdoc.controller.rest;
 
 import com.petdoc.dto.api.pet.*;
+import com.petdoc.dto.api.vacina.VacinaModeloDTO;
 import com.petdoc.model.Pet;
 import com.petdoc.model.Tutor;
 import com.petdoc.model.Vacina;
+import com.petdoc.model.VacinaModelo;
 import com.petdoc.service.PetService;
 import com.petdoc.service.VacinaService;
+import com.petdoc.service.VacinaModeloService;
 import com.petdoc.security.UsuarioLogadoService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/pets")
@@ -19,13 +23,16 @@ public class PetApiController {
 
     private final PetService petService;
     private final VacinaService vacinaService;
+    private final VacinaModeloService vacinaModeloService;
     private final UsuarioLogadoService usuarioLogadoService;
 
     public PetApiController(PetService petService,
                             VacinaService vacinaService,
+                            VacinaModeloService vacinaModeloService,
                             UsuarioLogadoService usuarioLogadoService) {
         this.petService = petService;
         this.vacinaService = vacinaService;
+        this.vacinaModeloService = vacinaModeloService;
         this.usuarioLogadoService = usuarioLogadoService;
     }
 
@@ -47,6 +54,23 @@ public class PetApiController {
     }
 
     /**
+     * Endpoint REST para listar vacinas modelo por espécie
+     */
+    @GetMapping("/{petId}/vacinas-modelo")
+    public ResponseEntity<List<VacinaModeloDTO>> listarVacinasModelo(@PathVariable Long petId) {
+        try {
+            Pet pet = petService.buscarPetPorId(petId);
+            List<VacinaModelo> modelos = vacinaModeloService.listarPorEspecie(pet.getEspecie());
+            List<VacinaModeloDTO> dtos = modelos.stream()
+                    .map(VacinaModeloDTO::fromVacinaModelo)
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(dtos);
+        } catch (RuntimeException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    /**
      * Endpoint REST para criar uma nova vacina
      */
     @PostMapping("/{petId}/vacinas")
@@ -54,15 +78,16 @@ public class PetApiController {
             @PathVariable Long petId,
             @Valid @RequestBody VacinaCadastroRequestDTO dto) {
         try {
-            Vacina vacina = new Vacina();
-            vacina.setNomeVacina(dto.nomeVacina());
-            vacina.setDataAplicacao(dto.dataAplicacao());
-            vacina.setDataReforco(dto.dataReforco());
-
             Pet pet = petService.buscarPetPorId(petId);
-            vacina.setPet(pet);
 
-            Vacina vacinaSalva = vacinaService.salvarVacina(vacina);
+            Vacina vacinaSalva = vacinaService.criarVacina(
+                    pet,
+                    dto.vacinaModeloId(),
+                    dto.nomeCustomizado(),
+                    dto.dataAplicacao(),
+                    dto.dataReforco(),
+                    dto.lote()
+            );
 
             return ResponseEntity.ok(VacinaResponseDTO.sucesso(
                     "Vacina cadastrada com sucesso!",
@@ -98,12 +123,14 @@ public class PetApiController {
             @PathVariable Long vacinaId,
             @Valid @RequestBody VacinaCadastroRequestDTO dto) {
         try {
-            Vacina vacina = vacinaService.buscarVacinaPorId(vacinaId);
-            vacina.setNomeVacina(dto.nomeVacina());
-            vacina.setDataAplicacao(dto.dataAplicacao());
-            vacina.setDataReforco(dto.dataReforco());
-
-            Vacina vacinaAtualizada = vacinaService.salvarVacina(vacina);
+            Vacina vacinaAtualizada = vacinaService.atualizarVacina(
+                    vacinaId,
+                    dto.vacinaModeloId(),
+                    dto.nomeCustomizado(),
+                    dto.dataAplicacao(),
+                    dto.dataReforco(),
+                    dto.lote()
+            );
 
             return ResponseEntity.ok(VacinaResponseDTO.sucesso(
                     "Vacina atualizada com sucesso!",
