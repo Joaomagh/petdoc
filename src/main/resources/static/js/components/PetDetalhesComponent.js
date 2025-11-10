@@ -286,11 +286,14 @@ const PetDetalhesComponent = {
       
       <!-- Footer Reutilizável -->
       <footer-component></footer-component>
+
+      <confirm-modal ref="confirmDeleteVacina"></confirm-modal>
     </div>
     `,
     components: {
-        'header-component': HeaderComponent,
-        'footer-component': FooterComponent
+    'header-component': HeaderComponent,
+    'footer-component': FooterComponent,
+    'confirm-modal': window.ConfirmModal
     },
     data() {
         return {
@@ -379,10 +382,15 @@ const PetDetalhesComponent = {
             }
         },
 
-        confirmDeleteVacina(vacina) {
-            if (confirm(`Tem certeza que deseja excluir a vacina "${vacina.nomeVacina}"?`)) {
-                this.deleteVacina(vacina);
-            }
+    confirmDeleteVacina(vacina) {
+      this.$refs.confirmDeleteVacina.open({
+        titulo: 'Excluir Vacina',
+        mensagem: `Tem certeza que deseja excluir a vacina "${vacina.nomeVacina}"?`,
+        confirmText: 'Excluir',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        onConfirm: () => this.deleteVacina(vacina)
+      });
         },
 
         async deleteVacina(vacina) {
