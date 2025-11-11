@@ -11,8 +11,12 @@ const HeaderComponent = {
             default: true
         }
     },
+    components: {
+        'confirm-modal': window.ConfirmModal
+    },
     template: `
-    <header class="app-header">
+    <div>
+      <header class="app-header">
         <div class="header-container">
             <div class="header-brand">
                 <a href="/dashboard" class="brand-link">
@@ -53,7 +57,10 @@ const HeaderComponent = {
                 </div>
             </div>
         </div>
-    </header>
+      </header>
+
+      <confirm-modal ref="confirmSair"></confirm-modal>
+    </div>
     `,
     data() {
         return {
@@ -87,13 +94,21 @@ const HeaderComponent = {
             this.showDropdown = false;
         },
         logout() {
-            if (confirm('Tem certeza que deseja sair?')) {
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = '/logout';
-                document.body.appendChild(form);
-                form.submit();
-            }
+            this.showDropdown = false;
+            this.$refs.confirmSair.open({
+                titulo: 'Sair',
+                mensagem: 'Tem certeza que deseja sair da sua conta?',
+                confirmText: 'Sair',
+                cancelText: 'Cancelar',
+                variant: 'danger',
+                onConfirm: () => {
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '/logout';
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            });
         }
     }
 };

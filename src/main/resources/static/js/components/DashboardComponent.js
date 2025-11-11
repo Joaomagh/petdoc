@@ -367,11 +367,14 @@ const DashboardComponent = {
       
       <!-- Footer Reutilizável -->
       <footer-component></footer-component>
+
+      <confirm-modal ref="confirmDeletePet"></confirm-modal>
     </div>
   `,
     components: {
-        'header-component': HeaderComponent,
-        'footer-component': FooterComponent
+    'header-component': HeaderComponent,
+    'footer-component': FooterComponent,
+    'confirm-modal': window.ConfirmModal
     },
     data() {
         return {
@@ -597,10 +600,15 @@ const DashboardComponent = {
             }
         },
 
-        confirmDelete(pet) {
-            if (confirm(`Tem certeza que deseja excluir ${pet.nome}?`)) {
-                this.deletePet(pet);
-            }
+    confirmDelete(pet) {
+      this.$refs.confirmDeletePet.open({
+        titulo: 'Excluir Pet',
+        mensagem: `Tem certeza que deseja excluir ${pet.nome}?`,
+        confirmText: 'Excluir',
+        cancelText: 'Cancelar',
+        variant: 'danger',
+        onConfirm: () => this.deletePet(pet)
+      });
         },
 
         async deletePet(pet) {
