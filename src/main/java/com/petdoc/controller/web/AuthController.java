@@ -30,6 +30,15 @@ public class AuthController {
         return "auth/cadastro";
     }
 
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método POST processava formulários HTML tradicionais com Thymeleaf.
+     * Na arquitetura moderna (Vue.js + API REST), o cadastro é feito via:
+     * POST /api/auth/registro (ver AuthApiController.java)
+     * 
+     * Mantido comentado para referência histórica.
+     */
+    /*
     @PostMapping("/cadastro")
     public String processarCadastro(@Valid @ModelAttribute("tutor") TutorCadastroDTO tutorDTO,
                                     BindingResult bindingResult,
@@ -49,4 +58,5 @@ public class AuthController {
             return "auth/cadastro";
         }
     }
+    */
 }
