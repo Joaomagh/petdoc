@@ -121,6 +121,7 @@ public class DashboardApiController {
 
     /**
      * Endpoint para atualizar um pet existente
+     * A validação de ownership é feita no PetService.buscarPetPorId()
      */
     @PutMapping("/pets/{id}")
     public ResponseEntity<PetResponseDTO> atualizarPet(
@@ -131,12 +132,6 @@ public class DashboardApiController {
         try {
             Pet pet = petService.buscarPetPorId(id);
 
-            Tutor tutor = tutorService.buscarTutorPorEmail(authentication.getName());
-            if (!pet.getTutor().getId().equals(tutor.getId())) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body(PetResponseDTO.erro("Você não tem permissão para editar este pet"));
-            }
-
             pet.setNome(petDTO.nome());
             pet.setEspecie(petDTO.especie());
             pet.setRaca(petDTO.raca());
@@ -146,6 +141,9 @@ public class DashboardApiController {
 
             return ResponseEntity.ok(PetResponseDTO.sucesso("Pet atualizado com sucesso!", PetDTO.fromEntity(petAtualizado)));
 
+        } catch (org.springframework.security.access.AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(PetResponseDTO.erro("Você não tem permissão para editar este pet"));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(PetResponseDTO.erro("Pet não encontrado"));
@@ -155,24 +153,23 @@ public class DashboardApiController {
         }
     }
 
+    /**
+     * Endpoint para excluir um pet
+     * A validação de ownership é feita no PetService.excluirPet()
+     */
     @DeleteMapping("/pets/{id}")
     public ResponseEntity<PetResponseDTO> excluirPet(
             @PathVariable Long id,
             Authentication authentication
     ) {
         try {
-            Pet pet = petService.buscarPetPorId(id);
-
-            Tutor tutor = tutorService.buscarTutorPorEmail(authentication.getName());
-            if (!pet.getTutor().getId().equals(tutor.getId())) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body(PetResponseDTO.erro("Você não tem permissão para excluir este pet"));
-            }
-
             petService.excluirPet(id);
 
             return ResponseEntity.ok(PetResponseDTO.sucesso("Pet excluído com sucesso!", null));
 
+        } catch (org.springframework.security.access.AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(PetResponseDTO.erro("Você não tem permissão para excluir este pet"));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(PetResponseDTO.erro("Pet não encontrado"));
