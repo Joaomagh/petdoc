@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Central de Ajuda - PetDoc</title>
+
+    <!-- CSS global -->
+    <link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css">
+    <link rel="stylesheet" th:href="@{/css/components.css}" href="/css/components.css">
+
+    <!-- CSS da página de ajuda -->
+    <link rel="stylesheet" th:href="@{/css/ajuda.css}" href="/css/ajuda.css">
+
+</head>
+
+<body>
+<!-- Cabeçalho verde (igual ao da dashboard) -->
+<header class="top-bar">
+    <div class="project-name">PetDoc</div>
+    <div class="user-info">
+        <i class="fa fa-user"></i> Olá, Usuário!
+    </div>
+</header>
+
+<main class="ajuda-container">
+    <section class="ajuda-header">
+        <h1>Central de Ajuda</h1>
+        <p>Encontre respostas rápidas ou entre em contato com nossa equipe de suporte.</p>
+        <div class="ajuda-search">
+            <input type="text" placeholder="Pesquisar dúvida..." class="ajuda-input">
+            <button class="btn btn-primary">Buscar</button>
+        </div>
+    </section>
+
+    <section class="ajuda-categorias">
+        <h2>Categorias de Ajuda</h2>
+        <div class="ajuda-grid">
+            <div class="ajuda-card">
+                <i class="fa fa-user-circle"></i>
+                <h3>Minha Conta</h3>
+                <p>Aprenda a gerenciar suas informações, senha e perfil.</p>
+            </div>
+            <div class="ajuda-card">
+                <i class="fa fa-paw"></i>
+                <h3>Meus Pets</h3>
+                <p>Como cadastrar, editar e acompanhar o histórico de saúde dos seus pets.</p>
+            </div>
+            <div class="ajuda-card">
+                <i class="fa fa-credit-card"></i>
+                <h3>Planos e Pagamentos</h3>
+                <p>Tudo sobre nossos planos, cobranças e formas de pagamento.</p>
+            </div>
+            <div class="ajuda-card">
+                <i class="fa fa-syringe"></i>
+                <h3>Vacinas e Consultas</h3>
+                <p>Entenda como registrar vacinas, consultas e lembretes.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="ajuda-contato">
+        <h2>Precisa de mais ajuda?</h2>
+        <p>Nossa equipe está pronta para te atender. Envie uma mensagem ou entre em contato pelo suporte.</p>
+        <button class="btn btn-secondary">Falar com o Suporte</button>
+    </section>
+</main>
+
+<!-- Rodapé padrão -->
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>
