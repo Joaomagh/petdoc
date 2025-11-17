@@ -19,9 +19,9 @@ const FooterComponent = {
             <div class="footer-section">
                 <h4 class="footer-title">Links Úteis</h4>
                 <ul class="footer-links">
-                    <li><a href="/dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
-                    <li><a href="/dashboard"><i class="fas fa-paw"></i> Meus Pets</a></li>
-                    <li><a href="#"><i class="fas fa-question-circle"></i> Ajuda</a></li>
+                  <li><a href="/dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
+                  <li><a href="/dashboard"><i class="fas fa-paw"></i> Meus Pets</a></li>
+                  <li><a href="/ajuda.html"><i class="fas fa-question-circle"></i> Ajuda</a></li>
                 </ul>
             </div>
 
