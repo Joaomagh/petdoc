@@ -26,21 +26,32 @@ public class PetController {
         this.vacinaService = vacinaService;
     }
 
-    /**
-     * GET /pets/novo
-     * Exibe o formulário de cadastro de um novo pet.
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método GET exibia um formulário Thymeleaf para cadastro de pet.
+     * Na arquitetura moderna (Vue.js + API REST), os formulários são componentes Vue.js
+     * e os dados são enviados via POST /api/dashboard/pets (ver DashboardApiController.java)
+     * 
+     * Mantido comentado para referência histórica.
      */
+    /*
     @GetMapping("/novo")
     public String exibirFormularioCadastro(Model model) {
         model.addAttribute("petDTO", new PetCadastroDTO(null, null, null, null));
         model.addAttribute("isEditMode", false);
         return "pets/pet-form";
     }
+    */
 
-    /**
-     * POST /pets
-     * Processa o salvamento de um novo pet.
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método POST processava formulários HTML tradicionais para criar pets.
+     * Na arquitetura moderna (Vue.js + API REST), a criação é feita via:
+     * POST /api/dashboard/pets (ver DashboardApiController.java)
+     * 
+     * Mantido comentado para referência histórica.
      */
+    /*
     @PostMapping
     public String salvarNovoPet(@Valid @ModelAttribute("petDTO") PetCadastroDTO petDTO,
                                 BindingResult bindingResult,
@@ -52,11 +63,17 @@ public class PetController {
         redirectAttributes.addFlashAttribute("sucesso", "Pet cadastrado com sucesso!");
         return "redirect:/dashboard";
     }
+    */
 
-    /**
-     * GET /pets/{id}/editar
-     * Exibe o formulário de edição de um pet existente.
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método GET exibia um formulário Thymeleaf preenchido para edição de pet.
+     * Na arquitetura moderna (Vue.js + API REST), a edição é feita via modais Vue.js
+     * e os dados são enviados via PUT /api/dashboard/pets/{id} (ver DashboardApiController.java)
+     * 
+     * Mantido comentado para referência histórica.
      */
+    /*
     @GetMapping("/{id}/editar")
     public String exibirFormularioEdicao(@PathVariable Long id, Model model) {
         Pet pet = petService.buscarPetPorId(id);
@@ -69,11 +86,17 @@ public class PetController {
 
         return "pets/pet-form";
     }
+    */
 
-    /**
-     * POST /pets/{id}
-     * Processa a atualização de um pet existente.
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método POST processava formulários HTML tradicionais para atualizar pets.
+     * Na arquitetura moderna (Vue.js + API REST), a atualização é feita via:
+     * PUT /api/dashboard/pets/{id} (ver DashboardApiController.java)
+     * 
+     * Mantido comentado para referência histórica.
      */
+    /*
     @PostMapping("/{id}")
     public String atualizarPet(@PathVariable Long id,
                                @Valid @ModelAttribute("petDTO") PetCadastroDTO petDTO,
@@ -87,11 +110,17 @@ public class PetController {
         redirectAttributes.addFlashAttribute("sucesso", "Dados do pet atualizados com sucesso!");
         return "redirect:/dashboard";
     }
+    */
 
-    /**
-     * POST /pets/{id}/excluir
-     * Processa a exclusão de um pet.
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método POST processava exclusão de pets via formulário HTML.
+     * Na arquitetura moderna (Vue.js + API REST), a exclusão é feita via:
+     * DELETE /api/dashboard/pets/{id} (ver DashboardApiController.java)
+     * 
+     * Mantido comentado para referência histórica.
      */
+    /*
     @PostMapping("/{id}/excluir")
     public String excluirPet(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
@@ -102,6 +131,7 @@ public class PetController {
         }
         return "redirect:/dashboard";
     }
+    */
 
     @GetMapping("/{id}")
     public String exibirDetalhesDoPet(@PathVariable Long id, Model model) {

@@ -14,11 +14,11 @@ O Pet Doc é uma plataforma digital para centralizar e gerenciar o histórico de
 
 ## 🏛️ Arquitetura do Projeto
 
-A aplicação foi **completamente modernizada** e agora utiliza uma **Arquitetura Moderna baseada em Vue.js + API REST**.
+O PetDoc utiliza uma **Arquitetura Moderna baseada em Vue.js + API REST**.
 
-### Arquitetura Atual (Vue.js + API REST)
+### Arquitetura da Aplicação
 
-A aplicação moderna utiliza:
+A aplicação utiliza:
 - **Frontend**: Vue.js 3 para interfaces reativas e modernas
 - **Backend**: API REST (Spring Boot) para comunicação com o frontend
 - **Autenticação**: Sessões Spring Security gerenciando autenticação entre frontend e backend
@@ -44,7 +44,7 @@ graph TD
     E -- Atualiza UI --> A;
 ```
 
-### Fluxo de Dados na Arquitetura Moderna
+### Fluxo de Dados
 
 1. **Requisição Inicial**: Usuário acessa uma rota (ex: `/dashboard`)
 2. **Web Controller**: Retorna o template HTML contendo os imports do Vue.js
@@ -52,12 +52,6 @@ graph TD
 4. **API Requests**: Componentes Vue.js fazem requisições HTTP para `/api/**`
 5. **REST Controllers**: Processam as requisições e retornam dados em JSON
 6. **Atualização Dinâmica**: Vue.js atualiza a interface sem reload de página
-
-### Arquitetura Original (Descontinuada)
-
-> **Nota**: A arquitetura original baseada em Thymeleaf SSR foi descontinuada. O código legado (controllers web com POST handlers e métodos de service que recebiam DTOs web) foi comentado mas mantido no código-fonte para referência histórica.
-
-A base original era construída sobre uma **Arquitetura Monolítica com Renderização no Servidor (Server-Side Rendering)**, utilizando o padrão **MVC (Model-View-Controller)** com Thymeleaf processando formulários HTML tradicionais.
 
 ### Camadas da Aplicação
 
@@ -71,11 +65,19 @@ A aplicação é organizada em uma **Arquitetura em Camadas** para garantir a se
 -   **`Model` (Camada de Domínio):** Contém as entidades JPA (`@Entity`) que mapeiam o modelo de dados relacional.
 -   **`DTO` (Data Transfer Objects):** Objetos específicos para transferência de dados na API REST (pacote `dto.api`).
 
-### Componentes Frontend
+### Componentes da Aplicação
 
+#### Frontend
 -   **Templates HTML** (`src/main/resources/templates/`): Templates HTML básicos que carregam Vue.js e componentes JavaScript
 -   **Componentes Vue.js** (`src/main/resources/static/js/components/`): Componentes JavaScript modernos para interfaces reativas
 -   **Estilos** (`src/main/resources/static/css/`): Folhas de estilo CSS modernas
+
+#### Backend
+-   **REST Controllers** (`src/main/java/com/petdoc/controller/rest/`): Endpoints da API REST que retornam JSON
+-   **Web Controllers** (`src/main/java/com/petdoc/controller/web/`): Servem os templates HTML que carregam Vue.js
+-   **Services** (`src/main/java/com/petdoc/service/`): Lógica de negócio da aplicação
+-   **Repositories** (`src/main/java/com/petdoc/repository/`): Acesso a dados com Spring Data JPA
+-   **Models** (`src/main/java/com/petdoc/model/`): Entidades JPA que mapeiam o banco de dados
 
 ## 🛠️ Tecnologias Utilizadas
 
@@ -90,7 +92,7 @@ A aplicação é organizada em uma **Arquitetura em Camadas** para garantir a se
 | **Autenticação** | Spring Security | Autenticação e autorização baseada em Sessão |
 | **E-mail** | SendGrid + Spring Mail | Serviço de envio de e-mails transacionais |
 
-### Frontend Moderno
+### Frontend
 | Ferramenta | Versão/Tecnologia | Descrição |
 | ------------------- | ----------------- | -------------------------------------------------- |
 | **Framework** | Vue.js 3 | Framework JavaScript progressivo para UIs reativas |
@@ -367,11 +369,11 @@ Você pode acompanhar o status dos workflows em:
 4. **Reprodutibilidade**: Mesmo código sempre gera a mesma imagem
 5. **Cache**: Maven cache para acelerar builds subsequentes
 
-## 🎨 Interface Moderna
+## 🎨 Interface da Aplicação
 
 A aplicação possui uma **interface moderna e completa** implementada com Vue.js 3:
 
-### Páginas Modernizadas (Vue.js + REST API)
+### Páginas da Aplicação
 
 #### Página de Login
 **URL**: **`http://localhost:8080/login`**
@@ -432,7 +434,7 @@ A aplicação possui uma **interface moderna e completa** implementada com Vue.j
 
 ### API REST Endpoints
 
-A aplicação expõe os seguintes endpoints REST modernos:
+A aplicação expõe os seguintes endpoints REST:
 
 #### Autenticação
 - `POST /api/auth/login` - Login de usuário

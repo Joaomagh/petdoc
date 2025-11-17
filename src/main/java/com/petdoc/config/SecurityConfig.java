@@ -8,12 +8,15 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
 import java.util.List;
+
 
 @Configuration
 @EnableWebSecurity
@@ -30,47 +33,76 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                // Abordagem TEMPORÁRIA para facilitar o desenvolvimento dos formulários.
-                // Remove a necessidade de enviar o token CSRF a cada requisição.
-                // CSRF está desabilitado para endpoints da API REST
-                .csrf(csrf -> csrf.disable())
 
-                /*
-                // Abordagem DEFINITIVA e SEGURA (usar esta no futuro)
-                // Quando habilitada, todos os formulários POST precisarão incluir o token CSRF.
-                // O Thymeleaf faz isso automaticamente se a dependência thymeleaf-extras-springsecurity6 estiver no pom.xml
-                // e o formulário contiver um campo oculto para o token.
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**")) // Exemplo: ignorar CSRF para futuras APIs REST
-                */
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .ignoringRequestMatchers("/api/**")
+                        .ignoringRequestMatchers(new AntPathRequestMatcher("/logout"))
+                )
 
                 // Habilita CORS para permitir requisições do frontend Vue.js
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
                 .authorizeHttpRequests(authorize -> authorize
-                        // == Permissões Públicas ==
-                        .requestMatchers("/css/**", "/js/**", "/images/**").permitAll()
+                        // == Recursos Públicos (Estáticos) ==
+                        .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
+
+                        // == Páginas Públicas ==
                         .requestMatchers("/login", "/cadastro").permitAll()
+
+                        // == API REST - Endpoints Públicos ==
                         .requestMatchers("/api/auth/**").permitAll()
-                        // == Permissões Protegidas ==
-                        .requestMatchers("/dashboard").authenticated()
-                        .requestMatchers("/api/dashboard/**", "/api/racas", "/api/pets/**").authenticated()
+
+                        // == API REST - Endpoints Protegidos (ROLE_USER) ==
+                        .requestMatchers("/api/dashboard/**").hasRole("USER")
+                        .requestMatchers("/api/racas/**").hasRole("USER")
+                        .requestMatchers("/api/pets/**").hasRole("USER")
+                        .requestMatchers("/api/perfil/**").hasRole("USER")
+
+                        // == Swagger UI - Apenas ADMIN ==
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").hasRole("ADMIN")
+
+                        // == Páginas Web (Thymeleaf) - Protegidas ==
+                        .requestMatchers("/dashboard", "/pets/**", "/vacinas/**", "/perfil/**").hasRole("USER")
+
+                        // Qualquer outra requisição requer autenticação
                         .anyRequest().authenticated()
                 )
+
+                // Configuração de login via formulário (para páginas Thymeleaf)
                 .formLogin(form -> form
                         .loginPage("/login")
                         .defaultSuccessUrl("/dashboard", true)
                         .permitAll()
                 )
+
+                // Tratamento de exceções - redireciona não autenticados para login
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            String requestURI = request.getRequestURI();
+                            // Se for uma requisição de API, retorna 401
+                            if (requestURI.startsWith("/api/")) {
+                                response.sendError(401, "Não autenticado");
+                            } else {
+                                // Se for uma página web, redireciona para login
+                                response.sendRedirect("/login");
+                            }
+                        })
+                )
+
+                // Configuração de logout
                 .logout(logout -> logout
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/login?logout")
                         .permitAll()
                 );
+
         return http.build();
     }
 
     /**
      * Configuração de CORS para permitir requisições do frontend Vue.js
+     * Permite métodos HTTP padrão e credenciais (cookies de sessão)
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {

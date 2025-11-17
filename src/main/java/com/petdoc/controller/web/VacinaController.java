@@ -24,19 +24,31 @@ public class VacinaController {
         this.petService = petService;
     }
 
-    /**
-     * GET /pets/{petId}/vacinas/nova
-     * Exibe o formulário de cadastro de uma nova vacina (Vue.js).
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método GET exibia um formulário Thymeleaf para cadastro de vacina.
+     * Na arquitetura moderna (Vue.js + API REST), o formulário é um componente Vue.js
+     * carregado em /pets/{id}, e os dados são enviados via POST /api/pets/{petId}/vacinas
+     * (ver PetApiController.java)
+     * 
+     * Mantido comentado para referência histórica.
      */
+    /*
     @GetMapping("/nova")
     public String exibirFormularioCadastro(@PathVariable Long petId, Model model) {
         return "vacinas/vacina-form";
     }
+    */
 
-    /**
-     * POST /pets/{petId}/vacinas
-     * Processa o salvamento da new vacina.
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método POST processava formulários HTML tradicionais para criar vacinas.
+     * Na arquitetura moderna (Vue.js + API REST), a criação é feita via:
+     * POST /api/pets/{petId}/vacinas (ver PetApiController.java)
+     * 
+     * Mantido comentado para referência histórica.
      */
+    /*
     @PostMapping
     public String salvarNovaVacina(@PathVariable Long petId,
                                    @Valid @ModelAttribute("vacinaDTO") VacinaCadastroDTO vacinaDTO,
@@ -55,23 +67,35 @@ public class VacinaController {
         redirectAttributes.addFlashAttribute("sucesso", "Vacina cadastrada com sucesso!");
         return "redirect:/pets/" + petId;
     }
+    */
 
-    /**
-     * GET /pets/{petId}/vacinas/{vacinaId}/editar
-     * Exibe o formulário de edição de uma vacina existente (Vue.js).
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método GET exibia um formulário Thymeleaf preenchido para edição de vacina.
+     * Na arquitetura moderna (Vue.js + API REST), a edição é feita via modais Vue.js
+     * e os dados são enviados via PUT /api/pets/{petId}/vacinas/{vacinaId}
+     * (ver PetApiController.java)
+     * 
+     * Mantido comentado para referência histórica.
      */
+    /*
     @GetMapping("/{vacinaId}/editar")
     public String exibirFormularioEdicao(@PathVariable Long petId,
                                          @PathVariable Long vacinaId, Model model) {
         // Redireciona para a versão Vue.js moderna
         return "vacinas/vacina-form";
     }
+    */
 
-    /**
-     * POST /pets/{petId}/vacinas/{vacinaId}/editar
-     * Processa a atualização de uma vacina existente.
-     * (/pets/{petId}/vacinas/{vacinaId} para o POST de atualização)
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método POST processava formulários HTML tradicionais para atualizar vacinas.
+     * Na arquitetura moderna (Vue.js + API REST), a atualização é feita via:
+     * PUT /api/pets/{petId}/vacinas/{vacinaId} (ver PetApiController.java)
+     * 
+     * Mantido comentado para referência histórica.
      */
+    /*
     @PostMapping("/{vacinaId}")
     public String atualizarVacina(@PathVariable Long petId,
                                   @PathVariable Long vacinaId,
@@ -91,11 +115,17 @@ public class VacinaController {
         redirectAttributes.addFlashAttribute("sucesso", "Vacina atualizada com sucesso!");
         return "redirect:/pets/" + petId;
     }
+    */
 
-    /**
-     * POST /pets/{petId}/vacinas/{vacinaId}/excluir
-     * Processa a exclusão de uma vacina.
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método POST processava exclusão de vacinas via formulário HTML.
+     * Na arquitetura moderna (Vue.js + API REST), a exclusão é feita via:
+     * DELETE /api/pets/{petId}/vacinas/{vacinaId} (ver PetApiController.java)
+     * 
+     * Mantido comentado para referência histórica.
      */
+    /*
     @PostMapping("/{vacinaId}/excluir")
     public String excluirVacina(@PathVariable Long petId,
                                 @PathVariable Long vacinaId,
@@ -108,4 +138,5 @@ public class VacinaController {
         }
         return "redirect:/pets/" + petId;
     }
+    */
 }

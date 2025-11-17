@@ -196,7 +196,7 @@ public class AuthApiController {
             RegistroResponseDTO response = new RegistroResponseDTO(
                     true,
                     "Cadastro realizado com sucesso! Por favor, faça o login.",
-                    "/login-vue"
+                    "/login"
             );
 
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
