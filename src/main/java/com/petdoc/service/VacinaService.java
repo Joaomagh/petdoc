@@ -46,6 +46,15 @@ public class VacinaService {
         return vacinaRepository.countByPetTutorIdAndDataReforcoGreaterThanEqual(tutorId, LocalDate.now());
     }
 
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método recebia VacinaCadastroDTO (DTO web legado) de formulários Thymeleaf.
+     * Na arquitetura moderna (Vue.js + API REST), o cadastro usa:
+     * PetApiController.adicionarVacina() que recebe VacinaCadastroRequestDTO (DTO da API)
+     * 
+     * Mantido comentado para referência histórica.
+     */
+    /*
     @Transactional
     public void salvarVacina(Long petId, VacinaCadastroDTO dto) {
         Pet pet = petService.buscarPetPorId(petId);
@@ -58,6 +67,7 @@ public class VacinaService {
 
         vacinaRepository.save(novaVacina);
     }
+    */
 
     @Transactional
     public Vacina salvarVacina(Vacina vacina) {
@@ -117,6 +127,15 @@ public class VacinaService {
         return buscarVacinaDoTutorLogado(vacinaId);
     }
 
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método recebia VacinaCadastroDTO (DTO web legado) de formulários Thymeleaf.
+     * Na arquitetura moderna (Vue.js + API REST), a atualização usa:
+     * PetApiController.atualizarVacina() que recebe VacinaCadastroRequestDTO (DTO da API)
+     * 
+     * Mantido comentado para referência histórica.
+     */
+    /*
     @Transactional
     public void atualizarVacina(Long vacinaId, VacinaCadastroDTO dto) {
         Vacina vacinaParaAtualizar = buscarVacinaDoTutorLogado(vacinaId);
@@ -128,6 +147,7 @@ public class VacinaService {
 
         vacinaRepository.save(vacinaParaAtualizar);
     }
+    */
 
     @Transactional
     public void excluirVacina(Long vacinaId) {

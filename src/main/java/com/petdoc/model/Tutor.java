@@ -33,6 +33,9 @@ public class Tutor implements UserDetails {
     @Column(nullable = false)
     private String senha;
 
+    @Column(nullable = false, length = 20)
+    private String role = "USER";
+
     @JsonManagedReference
     @ToString.Exclude
     @OneToMany(mappedBy = "tutor")
@@ -40,8 +43,8 @@ public class Tutor implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        // Para o MVP, ficou definida uma role padrão "USER".
-        return List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        // Retorna a role do usuário com o prefixo ROLE_ exigido pelo Spring Security
+        return List.of(new SimpleGrantedAuthority("ROLE_" + this.role));
     }
 
     @Override

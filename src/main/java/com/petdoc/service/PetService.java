@@ -27,6 +27,15 @@ public class PetService {
         return petRepository.countByTutorId(tutorId);
     }
 
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método recebia PetCadastroDTO (DTO web legado) de formulários Thymeleaf.
+     * Na arquitetura moderna (Vue.js + API REST), o cadastro usa:
+     * DashboardApiController.criarPet() que recebe PetCadastroRequestDTO (DTO da API)
+     * 
+     * Mantido comentado para referência histórica.
+     */
+    /*
     @Transactional
     public void salvarPet(PetCadastroDTO dto) {
         Tutor tutorLogado = usuarioLogadoService.getTutorAutenticado();
@@ -38,7 +47,17 @@ public class PetService {
         novoPet.setTutor(tutorLogado);
         petRepository.save(novoPet);
     }
+    */
 
+    /*
+     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
+     * Este método recebia PetCadastroDTO (DTO web legado) de formulários Thymeleaf.
+     * Na arquitetura moderna (Vue.js + API REST), a atualização usa:
+     * DashboardApiController.atualizarPet() que recebe PetCadastroRequestDTO (DTO da API)
+     * 
+     * Mantido comentado para referência histórica.
+     */
+    /*
     @Transactional
     public void atualizarPet(Long petId, PetCadastroDTO dto) {
         Pet petParaAtualizar = buscarPetDoTutorLogado(petId); // Garante a autorização
@@ -48,6 +67,7 @@ public class PetService {
         petParaAtualizar.setDataNascimento(dto.dataNascimento());
         petRepository.save(petParaAtualizar);
     }
+    */
 
     @Transactional
     public void excluirPet(Long petId) {
