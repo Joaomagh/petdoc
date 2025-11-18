@@ -45,6 +45,13 @@ html, body, #app { height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
     position: absolute;
     top: 0;
     left: 0;
+    opacity: 0;
+    transition: opacity 600ms ease-in-out;
+    will-change: opacity;
+}
+
+.carousel-image.visible {
+    opacity: 1;
 }
 
 .carousel-indicators {
@@ -79,16 +86,7 @@ html, body, #app { height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
     border-radius: 6px;
 }
 
-/* Transições do carrossel */
-.fade-enter-active, .fade-leave-active {
-    transition: opacity 1s ease;
-}
-
-.fade-enter-from, .fade-leave-to {
-    opacity: 0;
-}
-
-/* Seção do formulário */
+/* Seção do formulário *//* Seção do formulário */
 .cadastro-form-section {
     flex: 1;
     display: flex;
