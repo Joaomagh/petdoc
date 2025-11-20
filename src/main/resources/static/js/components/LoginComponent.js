@@ -11,7 +11,7 @@ const LoginComponent = {
             :src="layerASrc" 
             alt="Pet" 
             class="carousel-image carousel-image-a"
-            :class="{ 'visible': currentLayer === 'A' }"
+            :class="{ 'active': currentLayer === 'A', 'previous': lastLayer === 'A' }"
             decoding="async"
           >
           <img 
@@ -19,7 +19,7 @@ const LoginComponent = {
             :src="layerBSrc" 
             alt="Pet" 
             class="carousel-image carousel-image-b"
-            :class="{ 'visible': currentLayer === 'B' }"
+            :class="{ 'active': currentLayer === 'B', 'previous': lastLayer === 'B' }"
             decoding="async"
           >
           <div class="carousel-indicators">
@@ -154,6 +154,7 @@ const LoginComponent = {
             ],
             displayedIndex: 0, // Índice visível atual
             currentLayer: 'A', // Camada visível: 'A' ou 'B'
+            lastLayer: '',     // Camada anterior (para manter no fundo)
             layerASrc: '/images/image1.jpg', // src fixo da camada A
             layerBSrc: '/images/image2.jpg', // src fixo da camada B
             carouselInterval: null,
@@ -256,21 +257,31 @@ const LoginComponent = {
             this.transitionInProgress = true;
 
             const nextUrl = this.images[nextIndex];
-            if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Definindo src da próxima camada para: ${nextUrl}`);
+            const nextLayer = this.currentLayer === 'A' ? 'B' : 'A';
+
+            if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Preparando camada ${nextLayer} com src: ${nextUrl}`);
             
-            if (this.currentLayer === 'A') {
-                this.layerBSrc = nextUrl;
-            } else {
+            // 1. Limpa a camada de destino (remove 'previous' se existir) para garantir opacidade 0
+            this.lastLayer = ''; 
+            
+            // 2. Define o src da próxima camada
+            if (nextLayer === 'A') {
                 this.layerASrc = nextUrl;
+            } else {
+                this.layerBSrc = nextUrl;
             }
 
-            // Aumentando o tempo para garantir que o navegador renderize a nova imagem (de 10ms para 50ms)
+            // 3. Aguarda renderização e carregamento
             await new Promise(resolve => setTimeout(resolve, 50));
 
-            if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Trocando camada para: ${this.currentLayer === 'A' ? 'B' : 'A'}`);
-            this.currentLayer = this.currentLayer === 'A' ? 'B' : 'A';
+            if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Ativando camada ${nextLayer} sobre ${this.currentLayer}`);
+            
+            // 4. Troca os papéis: Atual vira Previous (fundo), Nova vira Active (frente)
+            this.lastLayer = this.currentLayer;
+            this.currentLayer = nextLayer;
 
-            await new Promise(resolve => setTimeout(resolve, 650));
+            // 5. Aguarda a transição visual (800ms definidos no CSS)
+            await new Promise(resolve => setTimeout(resolve, 850));
 
             this.displayedIndex = nextIndex;
             if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Transição concluída. Novo índice: ${this.displayedIndex}`);
@@ -304,18 +315,28 @@ const LoginComponent = {
             this.preloadImage(this.images[index]).then(async () => {
                 this.transitionInProgress = true;
 
-                const targetUrl = this.images[index];
-                if (this.currentLayer === 'A') {
-                    this.layerBSrc = targetUrl;
+                const nextUrl = this.images[index];
+                const nextLayer = this.currentLayer === 'A' ? 'B' : 'A';
+
+                // 1. Limpa a camada de destino
+                this.lastLayer = '';
+
+                // 2. Define src
+                if (nextLayer === 'A') {
+                    this.layerASrc = nextUrl;
                 } else {
-                    this.layerASrc = targetUrl;
+                    this.layerBSrc = nextUrl;
                 }
 
+                // 3. Aguarda renderização
                 await new Promise(resolve => setTimeout(resolve, 50));
 
-                this.currentLayer = this.currentLayer === 'A' ? 'B' : 'A';
+                // 4. Troca
+                this.lastLayer = this.currentLayer;
+                this.currentLayer = nextLayer;
                 
-                await new Promise(resolve => setTimeout(resolve, 650));
+                // 5. Aguarda transição
+                await new Promise(resolve => setTimeout(resolve, 850));
 
                 this.displayedIndex = index;
                 this.preloadNextImage();

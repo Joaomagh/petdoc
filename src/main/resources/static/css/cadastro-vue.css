@@ -36,6 +36,7 @@ html, body, #app { height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
     width: 100%;
     height: 100%;
     overflow: hidden;
+    background-color: #000; /* Fundo preto é melhor para fotos */
 }
 
 .carousel-image {
@@ -46,17 +47,24 @@ html, body, #app { height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
     top: 0;
     left: 0;
     opacity: 0;
-    /* Mantém a imagem antiga visível enquanto a nova aparece */
-    transition: opacity 0s linear 600ms;
     z-index: 1;
-    will-change: opacity;
+    transition: none;
+    visibility: hidden; /* Garante que não seja renderizada */
 }
 
-.carousel-image.visible {
+.carousel-image.active {
     opacity: 1;
-    /* A nova imagem aparece suavemente por cima */
-    transition: opacity 600ms ease-in-out;
+    z-index: 3;
+    visibility: visible;
+    transition: opacity 800ms ease-in-out; 
+}
+
+
+.carousel-image.previous {
+    opacity: 1;
     z-index: 2;
+    visibility: visible;
+    transition: none; 
 }
 
 .carousel-indicators {
