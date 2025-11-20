@@ -375,29 +375,37 @@ const CadastroComponent = {
             }
 
             const nextIndex = (this.displayedIndex + 1) % this.images.length;
+            if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Iniciando transição para índice ${nextIndex}`);
+            
             const isReady = await this.waitForNextImageReady(1000);
 
             if (!isReady) {
-                console.log('Próxima imagem ainda não está pronta, aguardando...');
+                if (window.DEBUG_CAROUSEL) console.log('[Carousel] Próxima imagem ainda não está pronta, aguardando...');
                 return;
             }
 
             this.transitionInProgress = true;
 
             const nextUrl = this.images[nextIndex];
+            if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Definindo src da próxima camada para: ${nextUrl}`);
+            
             if (this.currentLayer === 'A') {
                 this.layerBSrc = nextUrl;
             } else {
                 this.layerASrc = nextUrl;
             }
 
-            await new Promise(resolve => setTimeout(resolve, 10));
+            // Aumentando o tempo para garantir que o navegador renderize a nova imagem (de 10ms para 50ms)
+            await new Promise(resolve => setTimeout(resolve, 50));
 
+            if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Trocando camada para: ${this.currentLayer === 'A' ? 'B' : 'A'}`);
             this.currentLayer = this.currentLayer === 'A' ? 'B' : 'A';
 
             await new Promise(resolve => setTimeout(resolve, 650));
 
             this.displayedIndex = nextIndex;
+            if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Transição concluída. Novo índice: ${this.displayedIndex}`);
+
             this.preloadNextImage();
 
             this.transitionInProgress = false;
@@ -422,6 +430,7 @@ const CadastroComponent = {
             }
 
             this.stopCarousel();
+            if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Indo manualmente para slide ${index}`);
             
             this.preloadImage(this.images[index]).then(async () => {
                 this.transitionInProgress = true;
@@ -433,7 +442,7 @@ const CadastroComponent = {
                     this.layerASrc = targetUrl;
                 }
 
-                await new Promise(resolve => setTimeout(resolve, 10));
+                await new Promise(resolve => setTimeout(resolve, 50));
 
                 this.currentLayer = this.currentLayer === 'A' ? 'B' : 'A';
                 
