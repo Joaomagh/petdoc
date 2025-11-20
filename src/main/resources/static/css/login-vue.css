@@ -42,12 +42,17 @@ html, body, #app { height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
     top: 0;
     left: 0;
     opacity: 0;
-    transition: opacity 600ms ease-in-out;
+    /* Mantém a imagem antiga visível enquanto a nova aparece */
+    transition: opacity 0s linear 600ms;
+    z-index: 1;
     will-change: opacity;
 }
 
 .carousel-image.visible {
     opacity: 1;
+    /* A nova imagem aparece suavemente por cima */
+    transition: opacity 600ms ease-in-out;
+    z-index: 2;
 }
 
 .carousel-indicators {
