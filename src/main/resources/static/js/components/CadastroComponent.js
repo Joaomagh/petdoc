@@ -340,7 +340,7 @@ const CadastroComponent = {
         preloadNextImage() {
             const nextIndex = (this.displayedIndex + 1) % this.images.length;
             const nextUrl = this.images[nextIndex];
-            
+
             if (window.requestIdleCallback) {
                 window.requestIdleCallback(() => {
                     this.preloadImage(nextUrl);
@@ -353,9 +353,9 @@ const CadastroComponent = {
         async waitForNextImageReady(maxWaitMs = 1000) {
             const nextIndex = (this.displayedIndex + 1) % this.images.length;
             const nextUrl = this.images[nextIndex];
-            
+
             const startTime = Date.now();
-            
+
             while (Date.now() - startTime < maxWaitMs) {
                 const cached = this.imageCache.get(nextUrl);
                 if (cached && cached.status === 'ready') {
@@ -366,7 +366,7 @@ const CadastroComponent = {
                 }
                 await new Promise(resolve => setTimeout(resolve, 50));
             }
-            
+
             return false;
         },
 
@@ -377,7 +377,7 @@ const CadastroComponent = {
 
             const nextIndex = (this.displayedIndex + 1) % this.images.length;
             if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Iniciando transição para índice ${nextIndex}`);
-            
+
             const isReady = await this.waitForNextImageReady(1000);
 
             if (!isReady) {
@@ -391,28 +391,28 @@ const CadastroComponent = {
             const nextLayer = this.currentLayer === 'A' ? 'B' : 'A';
 
             if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Preparando camada ${nextLayer} com src: ${nextUrl}`);
-            
-            // 1. Limpa a camada de destino (remove 'previous' se existir) para garantir opacidade 0
-            this.lastLayer = ''; 
-            
-            // 2. Define o src da próxima camada
+
+            // 1. Define o src da próxima camada
             if (nextLayer === 'A') {
                 this.layerASrc = nextUrl;
             } else {
                 this.layerBSrc = nextUrl;
             }
 
-            // 3. Aguarda renderização e carregamento
+            // 2. Aguarda renderização e carregamento
             await new Promise(resolve => setTimeout(resolve, 50));
 
             if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Ativando camada ${nextLayer} sobre ${this.currentLayer}`);
-            
-            // 4. Troca os papéis: Atual vira Previous (fundo), Nova vira Active (frente)
+
+            // 3. Troca os papéis: Atual vira Previous (fundo), Nova vira Active (frente)
             this.lastLayer = this.currentLayer;
             this.currentLayer = nextLayer;
 
-            // 5. Aguarda a transição visual (800ms definidos no CSS)
+            // 4. Aguarda a transição visual (800ms definidos no CSS)
             await new Promise(resolve => setTimeout(resolve, 850));
+
+            // 5. Limpa a camada anterior após a transição estar completa
+            this.lastLayer = '';
 
             this.displayedIndex = nextIndex;
             if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Transição concluída. Novo índice: ${this.displayedIndex}`);
@@ -442,32 +442,32 @@ const CadastroComponent = {
 
             this.stopCarousel();
             if (window.DEBUG_CAROUSEL) console.log(`[Carousel] Indo manualmente para slide ${index}`);
-            
+
             this.preloadImage(this.images[index]).then(async () => {
                 this.transitionInProgress = true;
 
                 const nextUrl = this.images[index];
                 const nextLayer = this.currentLayer === 'A' ? 'B' : 'A';
 
-                // 1. Limpa a camada de destino
-                this.lastLayer = '';
-
-                // 2. Define src
+                // 1. Define src
                 if (nextLayer === 'A') {
                     this.layerASrc = nextUrl;
                 } else {
                     this.layerBSrc = nextUrl;
                 }
 
-                // 3. Aguarda renderização
+                // 2. Aguarda renderização
                 await new Promise(resolve => setTimeout(resolve, 50));
 
-                // 4. Troca
+                // 3. Troca
                 this.lastLayer = this.currentLayer;
                 this.currentLayer = nextLayer;
-                
-                // 5. Aguarda transição
+
+                // 4. Aguarda transição
                 await new Promise(resolve => setTimeout(resolve, 850));
+
+                // 5. Limpa a camada anterior
+                this.lastLayer = '';
 
                 this.displayedIndex = index;
                 this.preloadNextImage();
@@ -479,7 +479,7 @@ const CadastroComponent = {
         setupVisibilityListener() {
             this.handleVisibilityChange = () => {
                 this.isPageVisible = !document.hidden;
-                
+
                 if (this.isPageVisible) {
                     this.preloadNextImage();
                     if (!this.carouselInterval) {
@@ -489,7 +489,7 @@ const CadastroComponent = {
                     this.stopCarousel();
                 }
             };
-            
+
             document.addEventListener('visibilitychange', this.handleVisibilityChange);
         },
 
