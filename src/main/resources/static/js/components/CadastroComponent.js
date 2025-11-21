@@ -6,28 +6,15 @@ const CadastroComponent = {
       <!-- Carrossel de imagens lateral -->
       <div class="cadastro-carousel-section">
         <div class="carousel-wrapper">
-          <img 
-            ref="imgA"
-            :src="layerASrc" 
-            alt="Pet" 
-            class="carousel-image carousel-image-a"
-            :class="{ 'visible': currentLayer === 'A' }"
-            decoding="async"
-          >
-          <img 
-            ref="imgB"
-            :src="layerBSrc" 
-            alt="Pet" 
-            class="carousel-image carousel-image-b"
-            :class="{ 'visible': currentLayer === 'B' }"
-            decoding="async"
-          >
+          <transition name="fade" mode="out-in">
+            <img :key="currentImageIndex" :src="images[currentImageIndex]" alt="Pet" class="carousel-image">
+          </transition>
           <div class="carousel-indicators">
             <button 
               v-for="(img, index) in images" 
               :key="index"
-              @click="goToSlide(index)"
-              :class="['indicator', { active: displayedIndex === index }]"
+              @click="currentImageIndex = index"
+              :class="['indicator', { active: currentImageIndex === index }]"
               :aria-label="'Imagem ' + (index + 1)"
             ></button>
           </div>
@@ -223,14 +210,7 @@ const CadastroComponent = {
                 '/images/image2.jpg',
                 '/images/image3.jpg'
             ],
-            displayedIndex: 0,
-            currentLayer: 'A',
-            layerASrc: '/images/image1.jpg',
-            layerBSrc: '/images/image2.jpg',
-            carouselInterval: null,
-            imageCache: new Map(),
-            isPageVisible: true,
-            transitionInProgress: false,
+            currentImageIndex: 0,
             form: {
                 nome: '',
                 email: '',
@@ -295,178 +275,18 @@ const CadastroComponent = {
         }
     },
     mounted() {
-        this.preloadImage(this.images[0]);
-        this.preloadNextImage();
         this.startCarousel();
-        this.setupVisibilityListener();
     },
     beforeUnmount() {
-        this.stopCarousel();
-        this.removeVisibilityListener();
+        if (this.carouselInterval) {
+            clearInterval(this.carouselInterval);
+        }
     },
     methods: {
-        async preloadImage(url) {
-            if (this.imageCache.has(url)) {
-                return this.imageCache.get(url);
-            }
-
-            const cacheEntry = { status: 'loading', image: null };
-            this.imageCache.set(url, cacheEntry);
-
-            const img = new Image();
-            img.src = url;
-
-            try {
-                await new Promise((resolve, reject) => {
-                    img.onload = resolve;
-                    img.onerror = reject;
-                });
-
-                if (img.decode) {
-                    await img.decode();
-                }
-
-                cacheEntry.status = 'ready';
-                cacheEntry.image = img;
-            } catch (error) {
-                console.warn('Erro ao carregar imagem:', url, error);
-                cacheEntry.status = 'error';
-            }
-
-            return cacheEntry;
-        },
-
-        preloadNextImage() {
-            const nextIndex = (this.displayedIndex + 1) % this.images.length;
-            const nextUrl = this.images[nextIndex];
-            
-            if (window.requestIdleCallback) {
-                window.requestIdleCallback(() => {
-                    this.preloadImage(nextUrl);
-                });
-            } else {
-                setTimeout(() => this.preloadImage(nextUrl), 100);
-            }
-        },
-
-        async waitForNextImageReady(maxWaitMs = 1000) {
-            const nextIndex = (this.displayedIndex + 1) % this.images.length;
-            const nextUrl = this.images[nextIndex];
-            
-            const startTime = Date.now();
-            
-            while (Date.now() - startTime < maxWaitMs) {
-                const cached = this.imageCache.get(nextUrl);
-                if (cached && cached.status === 'ready') {
-                    return true;
-                }
-                if (cached && cached.status === 'error') {
-                    return false;
-                }
-                await new Promise(resolve => setTimeout(resolve, 50));
-            }
-            
-            return false;
-        },
-
-        async transitionToNext() {
-            if (this.transitionInProgress || !this.isPageVisible) {
-                return;
-            }
-
-            const nextIndex = (this.displayedIndex + 1) % this.images.length;
-            const isReady = await this.waitForNextImageReady(1000);
-
-            if (!isReady) {
-                console.log('Próxima imagem ainda não está pronta, aguardando...');
-                return;
-            }
-
-            this.transitionInProgress = true;
-
-            const nextUrl = this.images[nextIndex];
-            if (this.currentLayer === 'A') {
-                this.layerBSrc = nextUrl;
-            } else {
-                this.layerASrc = nextUrl;
-            }
-
-            await new Promise(resolve => setTimeout(resolve, 10));
-
-            this.currentLayer = this.currentLayer === 'A' ? 'B' : 'A';
-
-            await new Promise(resolve => setTimeout(resolve, 650));
-
-            this.displayedIndex = nextIndex;
-            this.preloadNextImage();
-
-            this.transitionInProgress = false;
-        },
-
         startCarousel() {
             this.carouselInterval = setInterval(() => {
-                this.transitionToNext();
+                this.currentImageIndex = (this.currentImageIndex + 1) % this.images.length;
             }, 5000);
-        },
-
-        stopCarousel() {
-            if (this.carouselInterval) {
-                clearInterval(this.carouselInterval);
-                this.carouselInterval = null;
-            }
-        },
-
-        goToSlide(index) {
-            if (index === this.displayedIndex || this.transitionInProgress) {
-                return;
-            }
-
-            this.stopCarousel();
-            
-            this.preloadImage(this.images[index]).then(async () => {
-                this.transitionInProgress = true;
-
-                const targetUrl = this.images[index];
-                if (this.currentLayer === 'A') {
-                    this.layerBSrc = targetUrl;
-                } else {
-                    this.layerASrc = targetUrl;
-                }
-
-                await new Promise(resolve => setTimeout(resolve, 10));
-
-                this.currentLayer = this.currentLayer === 'A' ? 'B' : 'A';
-                
-                await new Promise(resolve => setTimeout(resolve, 650));
-
-                this.displayedIndex = index;
-                this.preloadNextImage();
-                this.transitionInProgress = false;
-                this.startCarousel();
-            });
-        },
-
-        setupVisibilityListener() {
-            this.handleVisibilityChange = () => {
-                this.isPageVisible = !document.hidden;
-                
-                if (this.isPageVisible) {
-                    this.preloadNextImage();
-                    if (!this.carouselInterval) {
-                        this.startCarousel();
-                    }
-                } else {
-                    this.stopCarousel();
-                }
-            };
-            
-            document.addEventListener('visibilitychange', this.handleVisibilityChange);
-        },
-
-        removeVisibilityListener() {
-            if (this.handleVisibilityChange) {
-                document.removeEventListener('visibilitychange', this.handleVisibilityChange);
-            }
         },
 
         clearError(field) {
