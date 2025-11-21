@@ -36,7 +36,6 @@ html, body, #app { height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-color: #000; /* Fundo preto é melhor para fotos */
 }
 
 .carousel-image {
@@ -46,25 +45,6 @@ html, body, #app { height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
     position: absolute;
     top: 0;
     left: 0;
-    opacity: 0;
-    z-index: 1;
-    transition: none;
-    visibility: hidden; /* Garante que não seja renderizada */
-}
-
-.carousel-image.active {
-    opacity: 1;
-    z-index: 3;
-    visibility: visible;
-    transition: opacity 800ms ease-in-out; 
-}
-
-
-.carousel-image.previous {
-    opacity: 1;
-    z-index: 2;
-    visibility: visible;
-    transition: none; 
 }
 
 .carousel-indicators {
@@ -99,7 +79,16 @@ html, body, #app { height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
     border-radius: 6px;
 }
 
-/* Seção do formulário *//* Seção do formulário */
+/* Transições do carrossel */
+.fade-enter-active, .fade-leave-active {
+    transition: opacity 1s ease;
+}
+
+.fade-enter-from, .fade-leave-to {
+    opacity: 0;
+}
+
+/* Seção do formulário */
 .cadastro-form-section {
     flex: 1;
     display: flex;
