@@ -63,8 +63,8 @@ class RacaApiControllerTest {
     void testGetRacasPorEspecie_Cachorro() throws Exception {
         // Act & Assert - Flyway populates many Cachorro breeds including Labrador Retriever and Poodle
         mockMvc.perform(get("/api/racas")
-                .param("especie", "Cachorro")
-                .with(user(tutor)))
+                        .param("especie", "Cachorro")
+                        .with(user(tutor)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(greaterThan(10)))) // Many breeds populated by Flyway
                 .andExpect(jsonPath("$[*].name", hasItem("Labrador Retriever")))
@@ -75,8 +75,8 @@ class RacaApiControllerTest {
     void testGetRacasPorEspecie_Gato() throws Exception {
         // Act & Assert - Flyway populates many Gato breeds including Persa and Siamês
         mockMvc.perform(get("/api/racas")
-                .param("especie", "Gato")
-                .with(user(tutor)))
+                        .param("especie", "Gato")
+                        .with(user(tutor)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(greaterThan(10)))) // Many breeds populated by Flyway
                 .andExpect(jsonPath("$[*].name", hasItem("Persa")))
@@ -87,8 +87,8 @@ class RacaApiControllerTest {
     void testGetRacasPorEspecie_EspecieNaoExistente() throws Exception {
         // Act & Assert
         mockMvc.perform(get("/api/racas")
-                .param("especie", "Pássaro")
-                .with(user(tutor)))
+                        .param("especie", "Pássaro")
+                        .with(user(tutor)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
     }
@@ -97,7 +97,27 @@ class RacaApiControllerTest {
     void testGetRacasPorEspecie_SemAutenticacao() throws Exception {
         // Act & Assert - este endpoint requer autenticação conforme SecurityConfig
         mockMvc.perform(get("/api/racas")
-                .param("especie", "Cachorro"))
+                        .param("especie", "Cachorro"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void testGetRacasPorEspecie_ViraLataPrimeiraOpcao_Cachorro() throws Exception {
+        // Act & Assert - "Vira-lata (SRD)" deve ser a primeira opção
+        mockMvc.perform(get("/api/racas")
+                        .param("especie", "Cachorro")
+                        .with(user(tutor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Vira-lata (SRD)"));
+    }
+
+    @Test
+    void testGetRacasPorEspecie_ViraLataPrimeiraOpcao_Gato() throws Exception {
+        // Act & Assert - "Vira-lata (SRD)" deve ser a primeira opção para gatos também
+        mockMvc.perform(get("/api/racas")
+                        .param("especie", "Gato")
+                        .with(user(tutor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Vira-lata (SRD)"));
     }
 }
