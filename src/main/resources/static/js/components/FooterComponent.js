@@ -51,9 +51,6 @@ const FooterComponent = {
             <p class="footer-copyright">
                 © {{ currentYear }} PetDoc. Todos os direitos reservados.
             </p>
-            <div class="footer-credits">
-                Feito com <i class="fas fa-heart"></i> para você e seu pet
-            </div>
         </div>
     </footer>
     `,
