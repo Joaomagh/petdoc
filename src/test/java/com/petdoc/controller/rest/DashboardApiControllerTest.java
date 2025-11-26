@@ -80,7 +80,7 @@ class DashboardApiControllerTest {
 
         // Act & Assert
         mockMvc.perform(get("/api/dashboard")
-                .with(user(tutor)))
+                        .with(user(tutor)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pets", hasSize(1)))
                 .andExpect(jsonPath("$.pets[0].nome").value("Rex"))
@@ -100,17 +100,17 @@ class DashboardApiControllerTest {
     void testCriarPet_ComSucesso() throws Exception {
         // Arrange
         PetCadastroRequestDTO petDTO = new PetCadastroRequestDTO(
-            "Totó",
-            "Cachorro",
-            "Poodle",
-            LocalDate.now().minusYears(1)
+                "Totó",
+                "Cachorro",
+                "Poodle",
+                LocalDate.now().minusYears(1)
         );
 
         // Act & Assert
         mockMvc.perform(post("/api/dashboard/pets")
-                .with(user(tutor))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(petDTO)))
+                        .with(user(tutor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(petDTO)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.sucesso").value(true))
                 .andExpect(jsonPath("$.mensagem").value("Pet cadastrado com sucesso!"))
@@ -122,16 +122,16 @@ class DashboardApiControllerTest {
     void testCriarPet_SemAutenticacao() throws Exception {
         // Arrange
         PetCadastroRequestDTO petDTO = new PetCadastroRequestDTO(
-            "Totó",
-            "Cachorro",
-            "Poodle",
-            LocalDate.now().minusYears(1)
+                "Totó",
+                "Cachorro",
+                "Poodle",
+                LocalDate.now().minusYears(1)
         );
 
         // Act & Assert - sem autenticação deve retornar 401
         mockMvc.perform(post("/api/dashboard/pets")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(petDTO)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(petDTO)))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -147,17 +147,17 @@ class DashboardApiControllerTest {
         pet = petRepository.save(pet);
 
         PetCadastroRequestDTO petDTO = new PetCadastroRequestDTO(
-            "Rex Atualizado",
-            "Cachorro",
-            "Golden Retriever",
-            LocalDate.now().minusYears(2)
+                "Rex Atualizado",
+                "Cachorro",
+                "Golden Retriever",
+                LocalDate.now().minusYears(2)
         );
 
         // Act & Assert
         mockMvc.perform(put("/api/dashboard/pets/" + pet.getId())
-                .with(user(tutor))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(petDTO)))
+                        .with(user(tutor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(petDTO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sucesso").value(true))
                 .andExpect(jsonPath("$.mensagem").value("Pet atualizado com sucesso!"))
@@ -169,17 +169,17 @@ class DashboardApiControllerTest {
     void testAtualizarPet_PetNaoEncontrado() throws Exception {
         // Arrange
         PetCadastroRequestDTO petDTO = new PetCadastroRequestDTO(
-            "Rex",
-            "Cachorro",
-            "Labrador",
-            LocalDate.now().minusYears(2)
+                "Rex",
+                "Cachorro",
+                "Labrador",
+                LocalDate.now().minusYears(2)
         );
 
         // Act & Assert
         mockMvc.perform(put("/api/dashboard/pets/999")
-                .with(user(tutor))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(petDTO)))
+                        .with(user(tutor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(petDTO)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.sucesso").value(false))
                 .andExpect(jsonPath("$.mensagem").value("Pet não encontrado"));
@@ -204,17 +204,17 @@ class DashboardApiControllerTest {
         petDeOutroTutor = petRepository.save(petDeOutroTutor);
 
         PetCadastroRequestDTO petDTO = new PetCadastroRequestDTO(
-            "Mimi Atualizado",
-            "Gato",
-            "Persa",
-            LocalDate.now().minusYears(1)
+                "Mimi Atualizado",
+                "Gato",
+                "Persa",
+                LocalDate.now().minusYears(1)
         );
 
         // Act & Assert - tutor original tentando atualizar pet de outro tutor
         mockMvc.perform(put("/api/dashboard/pets/" + petDeOutroTutor.getId())
-                .with(user(tutor))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(petDTO)))
+                        .with(user(tutor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(petDTO)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.sucesso").value(false))
                 .andExpect(jsonPath("$.mensagem").value(containsString("permissão")));
@@ -233,7 +233,7 @@ class DashboardApiControllerTest {
 
         // Act & Assert
         mockMvc.perform(delete("/api/dashboard/pets/" + pet.getId())
-                .with(user(tutor)))
+                        .with(user(tutor)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sucesso").value(true))
                 .andExpect(jsonPath("$.mensagem").value("Pet excluído com sucesso!"));
@@ -257,9 +257,67 @@ class DashboardApiControllerTest {
 
         // Act & Assert
         mockMvc.perform(delete("/api/dashboard/pets/" + petDeOutroTutor.getId())
-                .with(user(tutor)))
+                        .with(user(tutor)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.sucesso").value(false))
                 .andExpect(jsonPath("$.mensagem").value(containsString("permissão")));
+    }
+
+    @Test
+    void testCriarPet_SemDataNascimento_DeveRetornarErro() throws Exception {
+        // Arrange - cria DTO sem data de nascimento
+        String petJson = """
+            {
+                "nome": "Totó",
+                "especie": "Cachorro",
+                "raca": "Poodle"
+            }
+            """;
+
+        // Act & Assert - deve retornar erro de validação
+        mockMvc.perform(post("/api/dashboard/pets")
+                        .with(user(tutor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(petJson))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void testCriarPet_ComDataNascimentoFutura_DeveRetornarErro() throws Exception {
+        // Arrange - cria DTO com data de nascimento futura
+        LocalDate dataFutura = LocalDate.now().plusDays(1);
+        PetCadastroRequestDTO petDTO = new PetCadastroRequestDTO(
+                "Totó",
+                "Cachorro",
+                "Poodle",
+                dataFutura
+        );
+
+        // Act & Assert - deve retornar erro de validação
+        mockMvc.perform(post("/api/dashboard/pets")
+                        .with(user(tutor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(petDTO)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void testCriarPet_ComRacaPersonalizada_DevePermitir() throws Exception {
+        // Arrange - cria DTO com raça personalizada (não cadastrada)
+        PetCadastroRequestDTO petDTO = new PetCadastroRequestDTO(
+                "Buddy",
+                "Cachorro",
+                "Minha Raça Especial",
+                LocalDate.now().minusYears(2)
+        );
+
+        // Act & Assert - deve permitir salvar com raça personalizada
+        mockMvc.perform(post("/api/dashboard/pets")
+                        .with(user(tutor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(petDTO)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sucesso").value(true))
+                .andExpect(jsonPath("$.pet.raca").value("Minha Raça Especial"));
     }
 }
