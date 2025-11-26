@@ -89,10 +89,6 @@ const DashboardComponent = {
         </div>
         <h2>{{ filters.busca || filters.especie ? 'Nenhum pet encontrado' : 'Você ainda não cadastrou nenhum pet' }}</h2>
         <p>{{ filters.busca || filters.especie ? 'Tente ajustar os filtros de busca' : 'Que tal começar agora?' }}</p>
-        <button v-if="!filters.busca && !filters.especie" @click="openAddModal" class="btn-primary">
-          <i class="fas fa-plus"></i>
-          Cadastrar meu primeiro pet
-        </button>
       </div>
 
       <!-- Grid de Pets -->
