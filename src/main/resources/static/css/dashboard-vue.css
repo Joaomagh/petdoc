@@ -276,6 +276,76 @@ body {
     box-shadow: 0 0 0 3px rgba(0, 106, 113, 0.1);
 }
 
+/* Modern Date Picker Styling */
+input[type="date"].form-input {
+    cursor: pointer;
+    position: relative;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+input[type="date"].form-input::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 6px;
+    background-color: var(--primary-color);
+    color: white;
+    transition: var(--transition);
+    opacity: 1;
+    filter: invert(1);
+}
+
+input[type="date"].form-input::-webkit-calendar-picker-indicator:hover {
+    background-color: var(--primary-hover);
+    transform: scale(1.1);
+}
+
+input[type="date"].form-input:focus::-webkit-calendar-picker-indicator {
+    background-color: var(--primary-hover);
+}
+
+/* Style the date picker popup (WebKit browsers) */
+input[type="date"].form-input::-webkit-datetime-edit {
+    padding: 0;
+    font-size: 1rem;
+    color: var(--text-dark);
+}
+
+input[type="date"].form-input::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+}
+
+input[type="date"].form-input::-webkit-datetime-edit-text {
+    color: var(--text-muted);
+    padding: 0 0.25rem;
+}
+
+input[type="date"].form-input::-webkit-datetime-edit-month-field,
+input[type="date"].form-input::-webkit-datetime-edit-day-field,
+input[type="date"].form-input::-webkit-datetime-edit-year-field {
+    padding: 0.125rem;
+    border-radius: 4px;
+    transition: var(--transition);
+}
+
+input[type="date"].form-input::-webkit-datetime-edit-month-field:focus,
+input[type="date"].form-input::-webkit-datetime-edit-day-field:focus,
+input[type="date"].form-input::-webkit-datetime-edit-year-field:focus {
+    background-color: rgba(0, 106, 113, 0.1);
+    outline: none;
+}
+
+/* Firefox date picker styling */
+input[type="date"].form-input::-moz-calendar-picker-icon {
+    cursor: pointer;
+}
+
+/* Placeholder styling for empty date inputs */
+input[type="date"].form-input:invalid::-webkit-datetime-edit {
+    color: var(--text-muted);
+}
+
 .btn-primary {
     padding: 0.75rem 1.5rem;
     background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
