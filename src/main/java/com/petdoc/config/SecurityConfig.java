@@ -63,7 +63,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").hasRole("ADMIN")
 
                         // == Páginas Web (Thymeleaf) - Protegidas ==
-                        .requestMatchers("/dashboard", "/pets/**", "/vacinas/**", "/perfil/**").hasRole("USER")
+                        .requestMatchers("/dashboard", "/pets/**", "/vacinas/**", "/perfil/**", "/ajuda").hasRole("USER")
 
                         // Qualquer outra requisição requer autenticação
                         .anyRequest().authenticated()

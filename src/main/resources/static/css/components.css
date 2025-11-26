@@ -105,7 +105,7 @@
 
 .user-greeting strong {
     font-weight: 700;
-    color: var(--background-light);
+    color: white;
 }
 
 /* Dropdown Menu Container */
