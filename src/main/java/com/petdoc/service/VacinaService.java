@@ -51,7 +51,7 @@ public class VacinaService {
      * Este método recebia VacinaCadastroDTO (DTO web legado) de formulários Thymeleaf.
      * Na arquitetura moderna (Vue.js + API REST), o cadastro usa:
      * PetApiController.adicionarVacina() que recebe VacinaCadastroRequestDTO (DTO da API)
-     * 
+     *
      * Mantido comentado para referência histórica.
      */
     /*
@@ -81,7 +81,7 @@ public class VacinaService {
         vacina.setPet(pet);
         vacina.setDataAplicacao(dataAplicacao);
         vacina.setDataReforco(dataReforco);
-        vacina.setLote(lote);
+        vacina.setLote(lote == null || lote.trim().isEmpty() ? "Não Informado" : lote);
 
         if (vacinaModeloId != null) {
             VacinaModelo modelo = vacinaModeloService.buscarPorId(vacinaModeloId);
@@ -102,7 +102,7 @@ public class VacinaService {
 
         vacina.setDataAplicacao(dataAplicacao);
         vacina.setDataReforco(dataReforco);
-        vacina.setLote(lote);
+        vacina.setLote(lote == null || lote.trim().isEmpty() ? "Não Informado" : lote);
 
         if (vacinaModeloId != null) {
             VacinaModelo modelo = vacinaModeloService.buscarPorId(vacinaModeloId);
@@ -132,7 +132,7 @@ public class VacinaService {
      * Este método recebia VacinaCadastroDTO (DTO web legado) de formulários Thymeleaf.
      * Na arquitetura moderna (Vue.js + API REST), a atualização usa:
      * PetApiController.atualizarVacina() que recebe VacinaCadastroRequestDTO (DTO da API)
-     * 
+     *
      * Mantido comentado para referência histórica.
      */
     /*

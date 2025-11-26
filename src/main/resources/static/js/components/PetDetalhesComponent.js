@@ -89,10 +89,6 @@ const PetDetalhesComponent = {
               </div>
               <h3>Nenhuma vacina cadastrada</h3>
               <p>Este pet ainda não possui vacinas no histórico.</p>
-              <button @click="openAddVaccineModal" class="btn-primary">
-                <i class="fas fa-plus"></i>
-                Cadastrar primeira vacina
-              </button>
             </div>
 
             <!-- Lista de Vacinas -->
