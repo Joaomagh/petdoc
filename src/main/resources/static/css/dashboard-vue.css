@@ -487,6 +487,18 @@ body {
     border: 1px solid rgba(255, 193, 7, 0.3);
 }
 
+.badge-success {
+    background-color: rgba(40, 167, 69, 0.1);
+    color: #155724;
+    border: 1px solid rgba(40, 167, 69, 0.3);
+}
+
+.badge-neutral {
+    background-color: rgba(108, 117, 125, 0.1);
+    color: #6c757d;
+    border: 1px solid rgba(108, 117, 125, 0.3);
+}
+
 .pet-card-footer {
     margin-top: 1.5rem;
     padding-top: 1rem;
