@@ -107,6 +107,14 @@ const PetDetalhesComponent = {
                   <div class="vaccine-name">
                     <h3>{{ vacina.nomeVacina }}</h3>
                   </div>
+                  <div class="vaccine-header-actions">
+                    <button @click="openEditVaccineModal(vacina)" class="btn-icon-sm" title="Editar vacina">
+                      <i class="fas fa-pencil-alt"></i>
+                    </button>
+                    <button @click="confirmDeleteVacina(vacina)" class="btn-icon-sm danger" title="Excluir vacina">
+                      <i class="fas fa-trash-alt"></i>
+                    </button>
+                  </div>
                 </div>
                 <div class="vaccine-body">
                   <div class="vaccine-info">
@@ -145,16 +153,6 @@ const PetDetalhesComponent = {
                       <span class="info-value">{{ vacina.lote }}</span>
                     </div>
                   </div>
-                </div>
-                <div class="vaccine-actions">
-                  <button @click="openEditVaccineModal(vacina)" class="btn-icon-action edit">
-                    <i class="fas fa-pencil-alt"></i>
-                    <span>Editar</span>
-                  </button>
-                  <button @click="confirmDeleteVacina(vacina)" class="btn-icon-action delete">
-                    <i class="fas fa-trash-alt"></i>
-                    <span>Excluir</span>
-                  </button>
                 </div>
               </div>
             </div>
@@ -293,9 +291,9 @@ const PetDetalhesComponent = {
     </div>
     `,
     components: {
-    'header-component': HeaderComponent,
-    'footer-component': FooterComponent,
-    'confirm-modal': window.ConfirmModal
+        'header-component': HeaderComponent,
+        'footer-component': FooterComponent,
+        'confirm-modal': window.ConfirmModal
     },
     data() {
         return {
@@ -385,15 +383,15 @@ const PetDetalhesComponent = {
             }
         },
 
-    confirmDeleteVacina(vacina) {
-      this.$refs.confirmDeleteVacina.open({
-        titulo: 'Excluir Vacina',
-        mensagem: `Tem certeza que deseja excluir a vacina "${vacina.nomeVacina}"?`,
-        confirmText: 'Excluir',
-        cancelText: 'Cancelar',
-        variant: 'danger',
-        onConfirm: () => this.deleteVacina(vacina)
-      });
+        confirmDeleteVacina(vacina) {
+            this.$refs.confirmDeleteVacina.open({
+                titulo: 'Excluir Vacina',
+                mensagem: `Tem certeza que deseja excluir a vacina "${vacina.nomeVacina}"?`,
+                confirmText: 'Excluir',
+                cancelText: 'Cancelar',
+                variant: 'danger',
+                onConfirm: () => this.deleteVacina(vacina)
+            });
         },
 
         async deleteVacina(vacina) {

@@ -122,7 +122,7 @@ const DashboardComponent = {
                 <i class="fas fa-syringe"></i>
                 <span>{{ pet.totalVacinas || 0 }} {{ (pet.totalVacinas || 0) === 1 ? 'vacina' : 'vacinas' }}</span>
               </p>
-              <div v-if="pet.vacinasVencidas > 0 || pet.vacinasProximas > 0" class="vaccine-badges">
+              <div class="vaccine-badges">
                 <span v-if="pet.vacinasVencidas > 0" class="badge badge-danger">
                   <i class="fas fa-exclamation-triangle"></i>
                   {{ pet.vacinasVencidas }} vencida{{ pet.vacinasVencidas > 1 ? 's' : '' }}
@@ -130,6 +130,14 @@ const DashboardComponent = {
                 <span v-if="pet.vacinasProximas > 0" class="badge badge-warning">
                   <i class="fas fa-clock"></i>
                   {{ pet.vacinasProximas }} próxima{{ pet.vacinasProximas > 1 ? 's' : '' }}
+                </span>
+                <span v-if="pet.vacinasVencidas === 0 && pet.vacinasProximas === 0 && (pet.totalVacinas || 0) === 0" class="badge badge-neutral">
+                  <i class="fas fa-info-circle"></i>
+                  Nenhuma registrada
+                </span>
+                <span v-else-if="pet.vacinasVencidas === 0 && pet.vacinasProximas === 0 && (pet.totalVacinas || 0) > 0" class="badge badge-success">
+                  <i class="fas fa-check-circle"></i>
+                  Em dia
                 </span>
               </div>
             </div>
