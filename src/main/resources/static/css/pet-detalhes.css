@@ -374,6 +374,34 @@
     box-shadow: var(--shadow-md);
 }
 
+/* Botão Carteira Digital */
+.btn-carteira {
+    padding: 0.75rem 1.5rem;
+    background: linear-gradient(135deg, #006A71, #004d52);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    font-size: 1rem;
+}
+
+.btn-carteira:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 106, 113, 0.3);
+}
+
+.btn-carteira:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+}
+
 /* Empty State */
 .empty-state {
     text-align: center;
