@@ -61,10 +61,16 @@ const PetDetalhesComponent = {
                 </p>
               </div>
               <div class="pet-actions">
-                <a :href="'/dashboard'" class="btn-secondary">
-                  <i class="fas fa-arrow-left"></i>
-                  Voltar
-                </a>
+                <button @click="gerarCarteiraDigital" class="btn-carteira" :disabled="gerandoCarteira">
+                  <span v-if="!gerandoCarteira">
+                    <i class="fas fa-id-card"></i>
+                    Gerar Carteira Digital
+                  </span>
+                  <span v-else>
+                    <i class="fas fa-spinner fa-spin"></i>
+                    Gerando...
+                  </span>
+                </button>
               </div>
             </div>
           </div>
@@ -316,6 +322,7 @@ const PetDetalhesComponent = {
             },
             vaccineErrors: {},
             savingVaccine: false,
+            gerandoCarteira: false,
             today: new Date().toISOString().split('T')[0],
             alert: {
                 show: false,
@@ -594,6 +601,36 @@ const PetDetalhesComponent = {
         getVacinasPorTipo(tipoLabel) {
             const tipo = tipoLabel === 'Vacinas Essenciais' ? 'ESSENCIAL' : 'NAO_ESSENCIAL';
             return this.vacinasModelo.filter(v => v.tipo === tipo);
+        },
+
+        async gerarCarteiraDigital() {
+            this.gerandoCarteira = true;
+            try {
+                const response = await fetch(`/api/pets/${this.petId}/carteira-digital`, {
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `carteira-${this.pet.nome.toLowerCase().replace(/[^a-z0-9]/g, '-')}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+
+                    this.showAlert('success', 'Carteira digital gerada com sucesso!', 'fas fa-check-circle');
+                } else {
+                    this.showAlert('error', 'Erro ao gerar carteira digital', 'fas fa-exclamation-circle');
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                this.showAlert('error', 'Erro ao conectar com o servidor', 'fas fa-exclamation-triangle');
+            } finally {
+                this.gerandoCarteira = false;
+            }
         }
     },
     computed: {

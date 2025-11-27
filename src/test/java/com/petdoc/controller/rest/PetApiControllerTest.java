@@ -7,6 +7,7 @@ import com.petdoc.model.Tutor;
 import com.petdoc.model.Vacina;
 import com.petdoc.model.VacinaModelo;
 import com.petdoc.security.UsuarioLogadoService;
+import com.petdoc.service.CarteiraDigitalService;
 import com.petdoc.service.PetService;
 import com.petdoc.service.VacinaModeloService;
 import com.petdoc.service.VacinaService;
@@ -50,6 +51,9 @@ class PetApiControllerTest {
 
     @MockBean
     private UsuarioLogadoService usuarioLogadoService;
+
+    @MockBean
+    private CarteiraDigitalService carteiraDigitalService;
 
     @Test
     @WithMockUser
@@ -179,5 +183,55 @@ class PetApiControllerTest {
         mockMvc.perform(delete("/api/pets/1/vacinas/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sucesso").value(true));
+    }
+
+    @Test
+    @WithMockUser
+    void testGerarCarteiraDigital_Success() throws Exception {
+        Tutor tutor = new Tutor();
+        tutor.setNome("João Silva");
+
+        Pet pet = new Pet();
+        pet.setId(1L);
+        pet.setNome("Rex");
+        pet.setEspecie("Cachorro");
+        pet.setRaca("Labrador");
+        pet.setDataNascimento(LocalDate.of(2020, 1, 15));
+
+        List<Vacina> vacinas = new ArrayList<>();
+        Vacina vacina = new Vacina();
+        vacina.setId(1L);
+        vacina.setNomeCustomizado("V10");
+        vacina.setDataAplicacao(LocalDate.now().minusMonths(6));
+        vacina.setDataReforco(LocalDate.now().plusMonths(6));
+        vacina.setLote("L123");
+        vacina.setPet(pet);
+        vacinas.add(vacina);
+
+        byte[] pdfBytes = "PDF Content".getBytes();
+
+        when(petService.buscarPetPorId(1L)).thenReturn(pet);
+        when(vacinaService.listarVacinasPorPet(1L)).thenReturn(vacinas);
+        when(usuarioLogadoService.getTutorAutenticado()).thenReturn(tutor);
+        when(carteiraDigitalService.gerarCarteiraPDF(any(), any(), any())).thenReturn(pdfBytes);
+
+        mockMvc.perform(get("/api/pets/1/carteira-digital"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF));
+    }
+
+    @Test
+    @WithMockUser
+    void testGerarCarteiraDigital_PetNotFound() throws Exception {
+        when(petService.buscarPetPorId(999L)).thenThrow(new RuntimeException("Pet não encontrado"));
+
+        mockMvc.perform(get("/api/pets/999/carteira-digital"))
+                .andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    void testGerarCarteiraDigital_Unauthorized() throws Exception {
+        mockMvc.perform(get("/api/pets/1/carteira-digital"))
+                .andExpect(status().isUnauthorized());
     }
 }
