@@ -105,7 +105,7 @@ const PetDetalhesComponent = {
                     <i class="fas fa-syringe"></i>
                   </div>
                   <div class="vaccine-name">
-                    <h3>{{ vacina.nomeVacina }}</h3>
+                    <h3 :title="vacina.nomeVacina">{{ vacina.nomeVacina }}</h3>
                   </div>
                   <div class="vaccine-header-actions">
                     <button @click="openEditVaccineModal(vacina)" class="btn-icon-sm" title="Editar vacina">
