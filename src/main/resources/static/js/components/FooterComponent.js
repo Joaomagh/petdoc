@@ -50,13 +50,35 @@ const FooterComponent = {
         <div class="footer-bottom">
             <p class="footer-copyright">
                 © {{ currentYear }} PetDoc. Todos os direitos reservados.
+                <span v-if="appVersion" class="app-version">| MVP v{{ appVersion }}</span>
             </p>
         </div>
     </footer>
     `,
     data() {
         return {
-            currentYear: new Date().getFullYear()
+            currentYear: new Date().getFullYear(),
+            appVersion: null
         };
+    },
+    mounted() {
+        this.fetchVersion();
+    },
+    methods: {
+        async fetchVersion() {
+            try {
+                const response = await fetch('/api/version');
+                if (response.ok) {
+                    const data = await response.json();
+                    this.appVersion = data.version;
+                } else {
+                    console.warn('Não foi possível carregar a versão da aplicação');
+                    this.appVersion = '1.0.0'; // Fallback version
+                }
+            } catch (error) {
+                console.error('Erro ao carregar versão da aplicação:', error);
+                this.appVersion = '1.0.0'; // Fallback version
+            }
+        }
     }
 };

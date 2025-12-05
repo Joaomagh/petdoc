@@ -52,6 +52,7 @@ public class SecurityConfig {
 
                         // == API REST - Endpoints Públicos ==
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/version").permitAll()
 
                         // == API REST - Endpoints Protegidos (ROLE_USER) ==
                         .requestMatchers("/api/dashboard/**").hasRole("USER")

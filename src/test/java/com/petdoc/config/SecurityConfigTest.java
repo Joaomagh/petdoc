@@ -78,6 +78,14 @@ class SecurityConfigTest {
                 .andExpect(status().isOk()); // Retorna 200 com anonymous user (foi testado em AuthApiControllerTest)
     }
 
+    @Test
+    @WithAnonymousUser
+    void testEndpointsPublicos_ApiVersion() throws Exception {
+        // Endpoint de versão deve ser público
+        mockMvc.perform(get("/api/version"))
+                .andExpect(status().isOk());
+    }
+
     // ===========================================
     // Testes de Endpoints Protegidos
     // ===========================================
