@@ -46,8 +46,8 @@ public class EmailService {
             helper.setSubject(assunto);
             helper.setText(corpoHtml, true);
 
-            final Resource logoResource = resourceLoader.getResource("classpath:static/images/petdoc-logo.png");
-            helper.addInline("petdoc-logo.png", logoResource);
+            final Resource logoResource = resourceLoader.getResource("classpath:static/images/petdoc-logo_compressed2.png");
+            helper.addInline("petdoc-logo_compressed2.png", logoResource);
 
             javaMailSender.send(mimeMessage);
             log.info("E-mail HTML enviado com sucesso para {}", para);

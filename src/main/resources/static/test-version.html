@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PetDoc - Version Display Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .content {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .footer {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem;
+            text-align: center;
+        }
+        .version {
+            color: #3498db;
+            font-weight: bold;
+        }
+        .api-test {
+            background: #f0f0f0;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+        }
+        h1 { color: #2c3e50; }
+        h2 { color: #3498db; }
+        code {
+            background: #e8e8e8;
+            padding: 0.2rem 0.5rem;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="content">
+        <h1>🐾 PetDoc - Version Display Implementation</h1>
+        
+        <h2>1. Configuration</h2>
+        <p>Version is centralized in <code>application.properties</code>:</p>
+        <div class="api-test">
+            <code>app.version=1.0.0</code>
+        </div>
+        
+        <h2>2. API Endpoint</h2>
+        <p>Public API endpoint at <code>/api/version</code>:</p>
+        <div class="api-test">
+            <strong>Response:</strong> <span id="api-response">Loading...</span>
+        </div>
+        
+        <h2>3. Footer Display</h2>
+        <p>Version is displayed in the footer component of all authenticated pages (Dashboard, Profile, Pet Details, Help).</p>
+        <p>The FooterComponent fetches the version from the API and displays it as: <strong class="version">MVP v1.0.0</strong></p>
+    </div>
+    
+    <div class="footer">
+        <p>© 2025 PetDoc. Todos os direitos reservados. | <span class="version" id="version-display">MVP v<span id="version-number">Loading...</span></span></p>
+    </div>
+    
+    <script>
+        // Fetch version from API
+        fetch('http://localhost:8080/api/version')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('version-number').textContent = data.version;
+                document.getElementById('api-response').textContent = JSON.stringify(data);
+            })
+            .catch(error => {
+                document.getElementById('version-number').textContent = '1.0.0 (from cache)';
+                document.getElementById('api-response').textContent = 'Error: ' + error.message;
+            });
+    </script>
+</body>
+</html>
