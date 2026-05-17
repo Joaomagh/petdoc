@@ -52,6 +52,7 @@ public class SecurityConfig {
 
                         // == API REST - Endpoints Públicos ==
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/version").permitAll()
 
                         // == API REST - Endpoints Protegidos (ROLE_USER) ==
                         .requestMatchers("/api/dashboard/**").hasRole("USER")
@@ -63,7 +64,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").hasRole("ADMIN")
 
                         // == Páginas Web (Thymeleaf) - Protegidas ==
-                        .requestMatchers("/dashboard", "/pets/**", "/vacinas/**", "/perfil/**").hasRole("USER")
+                        .requestMatchers("/dashboard", "/pets/**", "/vacinas/**", "/perfil/**", "/ajuda").hasRole("USER")
 
                         // Qualquer outra requisição requer autenticação
                         .anyRequest().authenticated()

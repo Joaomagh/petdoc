@@ -61,10 +61,16 @@ const PetDetalhesComponent = {
                 </p>
               </div>
               <div class="pet-actions">
-                <a :href="'/dashboard'" class="btn-secondary">
-                  <i class="fas fa-arrow-left"></i>
-                  Voltar
-                </a>
+                <button @click="gerarCarteiraDigital" class="btn-carteira" :disabled="gerandoCarteira">
+                  <span v-if="!gerandoCarteira">
+                    <i class="fas fa-id-card"></i>
+                    Gerar Carteira Digital
+                  </span>
+                  <span v-else>
+                    <i class="fas fa-spinner fa-spin"></i>
+                    Gerando...
+                  </span>
+                </button>
               </div>
             </div>
           </div>
@@ -89,10 +95,6 @@ const PetDetalhesComponent = {
               </div>
               <h3>Nenhuma vacina cadastrada</h3>
               <p>Este pet ainda não possui vacinas no histórico.</p>
-              <button @click="openAddVaccineModal" class="btn-primary">
-                <i class="fas fa-plus"></i>
-                Cadastrar primeira vacina
-              </button>
             </div>
 
             <!-- Lista de Vacinas -->
@@ -103,7 +105,15 @@ const PetDetalhesComponent = {
                     <i class="fas fa-syringe"></i>
                   </div>
                   <div class="vaccine-name">
-                    <h3>{{ vacina.nomeVacina }}</h3>
+                    <h3 :title="vacina.nomeVacina">{{ vacina.nomeVacina }}</h3>
+                  </div>
+                  <div class="vaccine-header-actions">
+                    <button @click="openEditVaccineModal(vacina)" class="btn-icon-sm" title="Editar vacina">
+                      <i class="fas fa-pencil-alt"></i>
+                    </button>
+                    <button @click="confirmDeleteVacina(vacina)" class="btn-icon-sm danger" title="Excluir vacina">
+                      <i class="fas fa-trash-alt"></i>
+                    </button>
                   </div>
                 </div>
                 <div class="vaccine-body">
@@ -143,16 +153,6 @@ const PetDetalhesComponent = {
                       <span class="info-value">{{ vacina.lote }}</span>
                     </div>
                   </div>
-                </div>
-                <div class="vaccine-actions">
-                  <button @click="openEditVaccineModal(vacina)" class="btn-icon-action edit">
-                    <i class="fas fa-pencil-alt"></i>
-                    <span>Editar</span>
-                  </button>
-                  <button @click="confirmDeleteVacina(vacina)" class="btn-icon-action delete">
-                    <i class="fas fa-trash-alt"></i>
-                    <span>Excluir</span>
-                  </button>
                 </div>
               </div>
             </div>
@@ -291,9 +291,9 @@ const PetDetalhesComponent = {
     </div>
     `,
     components: {
-    'header-component': HeaderComponent,
-    'footer-component': FooterComponent,
-    'confirm-modal': window.ConfirmModal
+        'header-component': HeaderComponent,
+        'footer-component': FooterComponent,
+        'confirm-modal': window.ConfirmModal
     },
     data() {
         return {
@@ -320,6 +320,7 @@ const PetDetalhesComponent = {
             },
             vaccineErrors: {},
             savingVaccine: false,
+            gerandoCarteira: false,
             today: new Date().toISOString().split('T')[0],
             alert: {
                 show: false,
@@ -382,15 +383,15 @@ const PetDetalhesComponent = {
             }
         },
 
-    confirmDeleteVacina(vacina) {
-      this.$refs.confirmDeleteVacina.open({
-        titulo: 'Excluir Vacina',
-        mensagem: `Tem certeza que deseja excluir a vacina "${vacina.nomeVacina}"?`,
-        confirmText: 'Excluir',
-        cancelText: 'Cancelar',
-        variant: 'danger',
-        onConfirm: () => this.deleteVacina(vacina)
-      });
+        confirmDeleteVacina(vacina) {
+            this.$refs.confirmDeleteVacina.open({
+                titulo: 'Excluir Vacina',
+                mensagem: `Tem certeza que deseja excluir a vacina "${vacina.nomeVacina}"?`,
+                confirmText: 'Excluir',
+                cancelText: 'Cancelar',
+                variant: 'danger',
+                onConfirm: () => this.deleteVacina(vacina)
+            });
         },
 
         async deleteVacina(vacina) {
@@ -598,6 +599,36 @@ const PetDetalhesComponent = {
         getVacinasPorTipo(tipoLabel) {
             const tipo = tipoLabel === 'Vacinas Essenciais' ? 'ESSENCIAL' : 'NAO_ESSENCIAL';
             return this.vacinasModelo.filter(v => v.tipo === tipo);
+        },
+
+        async gerarCarteiraDigital() {
+            this.gerandoCarteira = true;
+            try {
+                const response = await fetch(`/api/pets/${this.petId}/carteira-digital`, {
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `carteira-${this.pet.nome.toLowerCase().replace(/[^a-z0-9]/g, '-')}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+
+                    this.showAlert('success', 'Carteira digital gerada com sucesso!', 'fas fa-check-circle');
+                } else {
+                    this.showAlert('error', 'Erro ao gerar carteira digital', 'fas fa-exclamation-circle');
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                this.showAlert('error', 'Erro ao conectar com o servidor', 'fas fa-exclamation-triangle');
+            } finally {
+                this.gerandoCarteira = false;
+            }
         }
     },
     computed: {

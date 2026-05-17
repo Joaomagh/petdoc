@@ -142,12 +142,12 @@ class VacinaServiceTest {
 
         // Act
         Vacina resultado = vacinaService.criarVacina(
-            petDoTutorLogado,
-            1L, // vacinaModeloId
-            null,
-            LocalDate.now(),
-            LocalDate.now().plusMonths(1),
-            "LOTE123"
+                petDoTutorLogado,
+                1L, // vacinaModeloId
+                null,
+                LocalDate.now(),
+                LocalDate.now().plusMonths(1),
+                "LOTE123"
         );
 
         // Assert
@@ -170,19 +170,66 @@ class VacinaServiceTest {
 
         // Act
         Vacina resultado = vacinaService.criarVacina(
-            petDoTutorLogado,
-            null, // vacinaModeloId
-            "Vacina Customizada",
-            LocalDate.now(),
-            LocalDate.now().plusMonths(1),
-            "LOTE456"
+                petDoTutorLogado,
+                null, // vacinaModeloId
+                "Vacina Customizada",
+                LocalDate.now(),
+                LocalDate.now().plusMonths(1),
+                "LOTE456"
         );
 
         // Assert
         assertNotNull(resultado);
         assertEquals("Vacina Customizada", resultado.getNomeCustomizado());
         assertNull(resultado.getVacinaModelo());
+        assertEquals("LOTE456", resultado.getLote());
         verify(vacinaModeloService, never()).buscarPorId(anyLong());
+        verify(vacinaRepository, times(1)).save(any(Vacina.class));
+    }
+
+    @Test
+    void testCriarVacina_SemLote_DeveUsarValorPadrao() {
+
+        when(vacinaRepository.save(any(Vacina.class))).thenAnswer(invocation -> {
+            Vacina v = invocation.getArgument(0);
+            v.setId(100L);
+            return v;
+        });
+
+        Vacina resultado = vacinaService.criarVacina(
+                petDoTutorLogado,
+                null, // vacinaModeloId
+                "Vacina Customizada",
+                LocalDate.now(),
+                LocalDate.now().plusMonths(1),
+                null // lote nulo
+        );
+
+        assertNotNull(resultado);
+        assertEquals("Não Informado", resultado.getLote());
+        verify(vacinaRepository, times(1)).save(any(Vacina.class));
+    }
+
+    @Test
+    void testCriarVacina_ComLoteVazio_DeveUsarValorPadrao() {
+
+        when(vacinaRepository.save(any(Vacina.class))).thenAnswer(invocation -> {
+            Vacina v = invocation.getArgument(0);
+            v.setId(100L);
+            return v;
+        });
+
+        Vacina resultado = vacinaService.criarVacina(
+                petDoTutorLogado,
+                null, // vacinaModeloId
+                "Vacina Customizada",
+                LocalDate.now(),
+                LocalDate.now().plusMonths(1),
+                "   " // lote com apenas espaços
+        );
+
+        assertNotNull(resultado);
+        assertEquals("Não Informado", resultado.getLote());
         verify(vacinaRepository, times(1)).save(any(Vacina.class));
     }
 
@@ -191,12 +238,12 @@ class VacinaServiceTest {
         // Act & Assert
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
             vacinaService.criarVacina(
-                petDoTutorLogado,
-                null,
-                null,
-                LocalDate.now(),
-                LocalDate.now().plusMonths(1),
-                "LOTE789"
+                    petDoTutorLogado,
+                    null,
+                    null,
+                    LocalDate.now(),
+                    LocalDate.now().plusMonths(1),
+                    "LOTE789"
             );
         });
 

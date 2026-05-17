@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Carteira de Saúde Digital - <span th:text="${carteira.nomePet}">Pet</span></title>
+    <style>
+        @page {
+            size: A4;
+            margin: 0;
+        }
+
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 10pt;
+            color: #1e293b;
+            background-color: #ffffff;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Container Principal */
+        .carteira-container {
+            width: 100%;
+            padding: 10mm;
+            box-sizing: border-box;
+            height: 100%;
+        }
+
+        /* Main Card - Agora ocupa a altura da página para o footer ficar lá embaixo */
+        .main-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            min-height: 260mm;
+            padding-bottom: 60px;
+        }
+
+        /* --- HEADER --- */
+        .header-table {
+            width: 100%;
+            background-color: #006064;
+            color: white;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 12px 12px 0 0;
+            overflow: hidden;
+        }
+
+        .header-td {
+            padding: 25px 40px;
+            vertical-align: middle;
+        }
+
+        /* Logo do Header */
+        .logo-img {
+            width: 44px;
+            height: 44px;
+            vertical-align: middle;
+            background-color: #e0ffed;
+            border-radius: 50%;
+            padding: 9px;
+            object-fit: contain;
+        }
+
+        .header-title-box {
+            padding-left: 15px;
+            vertical-align: middle;
+        }
+
+        .app-title {
+            font-size: 22pt;
+            font-weight: bold;
+            color: white;
+            line-height: 1.1;
+            margin: 0;
+        }
+
+        .app-subtitle {
+            font-size: 9pt;
+            color: #ccfbf1;
+            margin-top: 2px;
+            font-weight: normal;
+        }
+
+        .emissao-box {
+            text-align: right;
+            vertical-align: middle;
+        }
+
+        .emissao-label {
+            font-size: 7pt;
+            color: #ccfbf1;
+            text-transform: uppercase;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 2px;
+            letter-spacing: 0.5px;
+        }
+
+        .emissao-val {
+            font-size: 12pt;
+            font-weight: bold;
+            color: white;
+            display: block;
+        }
+
+        /* --- CONTENT BODY --- */
+        .content-body {
+            padding: 30px 40px;
+        }
+
+        /* --- PET CARD --- */
+        .pet-card-container {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            background-color: #ffffff;
+        }
+
+        .pet-layout-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        /* Coluna da Imagem do Pet */
+        .pet-img-col {
+            width: 110px;
+            vertical-align: top;
+        }
+
+        /* Caixa da Foto */
+        .pet-avatar-box {
+            width: 100px;
+            height: 100px;
+            background-color: #f0fdfa;
+            border: 1px solid #ccfbf1;
+            border-radius: 12px;
+            text-align: center;
+            vertical-align: middle;
+            overflow: hidden;
+        }
+
+        .pet-avatar-img {
+            width: 60px;
+            height: 60px;
+            vertical-align: middle;
+            margin-top: 20px;
+            object-fit: contain;
+        }
+
+        /* Coluna dos Dados */
+        .pet-data-col {
+            padding-left: 0;
+            vertical-align: top;
+        }
+
+        /* Nome e Status */
+        .name-status-table {
+            width: 100%;
+            border-collapse: collapse;
+            border-bottom: 1px solid #f1f5f9;
+            margin-bottom: 15px;
+        }
+
+        .pet-name {
+            font-size: 24pt;
+            font-weight: bold;
+            color: #006064;
+            padding-bottom: 10px;
+        }
+
+        .pet-status-cell {
+            text-align: right;
+            vertical-align: middle;
+            padding-bottom: 10px;
+        }
+
+        .status-badge {
+            background-color: #f0fdfa;
+            color: #006064;
+            border: 1px solid #ccfbf1;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 8pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        /* Detalhes */
+        .details-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .details-table td {
+            padding-bottom: 8px;
+            padding-top: 8px;
+            vertical-align: top;
+        }
+
+        .label-col {
+            width: 140px;
+            color: #64748b;
+            font-weight: bold;
+            font-size: 10pt;
+            white-space: nowrap;
+        }
+
+        .value-col {
+            color: #1e293b;
+            font-weight: bold;
+            font-size: 10pt;
+        }
+
+        .id-badge {
+            background-color: #e2e8f0;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 9pt;
+            color: #334155;
+            display: inline-block;
+            font-weight: bold;
+        }
+
+        /* --- VACINAS (ESTILO GRADE RESTAURADO) --- */
+        .section-header {
+            margin-top: 10px;
+            margin-bottom: 20px;
+            color: #006064;
+            font-size: 14pt;
+            font-weight: bold;
+            border-bottom: 2px solid #006064;
+            padding-bottom: 8px;
+            width: 100%;
+        }
+
+        .vaccine-table {
+            width: 100%;
+            border-collapse: collapse; /* Junta as bordas para formar a grade */
+            border: 1px solid #006064; /* Borda externa da tabela */
+        }
+
+        .vaccine-table th {
+            background-color: #006064;
+            color: white;
+            font-size: 8pt;
+            text-transform: uppercase;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            border-right: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .vaccine-table td {
+            padding: 12px;
+            font-size: 10pt;
+            color: #334155;
+            vertical-align: middle;
+            text-align: left;
+            border: 1px solid #cbd5e1;
+        }
+
+        .vaccine-table tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        .vaccine-table th.center-header,
+        .vaccine-table td.center {
+            text-align: center;
+        }
+
+        /* Badges */
+        .badge-pill {
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 7pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-align: center;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .status-em-dia { background-color: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+        .status-proxima { background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .status-vencida { background-color: #ffe4e6; color: #9f1239; border: 1px solid #fda4af; }
+
+        /* --- FOOTER (FIXO NO RODAPÉ) --- */
+        .footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px 40px;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 8pt;
+            line-height: 1.6;
+            box-sizing: border-box;
+            background-color: #fff;
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+        }
+
+        .footer-brand {
+            color: #006064;
+            font-weight: bold;
+            font-size: 10pt;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="carteira-container">
+    <div class="main-card">
+
+        <!-- HEADER -->
+        <table class="header-table">
+            <tr>
+                <td class="header-td" style="width: 60%;">
+                    <table>
+                        <tr>
+                            <td style="padding-right: 3px;">
+                                <img th:src="${logoPetDoc}" class="logo-img" alt="Logo"/>
+                            </td>
+                            <td class="header-title-box">
+                                <h1 class="app-title">PetDoc</h1>
+                                <div class="app-subtitle">Carteira de Saúde Digital</div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+                <td class="header-td emissao-box" style="width: 40%;">
+                    <span class="emissao-label">Emitido digitalmente em</span>
+                    <span class="emissao-val" th:text="${carteira.dataEmissao}">26/11/2025</span>
+                </td>
+            </tr>
+        </table>
+
+        <!-- CORPO -->
+        <div class="content-body">
+
+            <!-- PET CARD -->
+            <div class="pet-card-container">
+                <table class="pet-layout-table">
+                    <tr>
+                        <!-- DADOS DO PET -->
+                        <td class="pet-data-col">
+                            <table class="name-status-table">
+                                <tr>
+                                    <td class="pet-name" th:text="${carteira.nomePet}">Jacó</td>
+                                    <td class="pet-status-cell">
+                                        <span class="status-badge">ATIVO</span>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table class="details-table">
+                                <tr>
+                                    <td class="label-col">Espécie / Raça:</td>
+                                    <td class="value-col">
+                                        <span th:text="${carteira.especie}">Cachorro</span> - <span th:text="${carteira.raca}">Vira-lata (SRD)</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="label-col">Nascimento:</td>
+                                    <td class="value-col" th:text="${carteira.dataNascimento}">12/11/2025</td>
+                                </tr>
+                                <tr>
+                                    <td class="label-col">Idade:</td>
+                                    <td class="value-col" th:text="${carteira.idadeFormatada}">Menos de 1 mês</td>
+                                </tr>
+                                <tr>
+                                    <td class="label-col">Tutor:</td>
+                                    <td class="value-col" th:text="${carteira.nomeTutor}">Bruno Matos de Araújo</td>
+                                </tr>
+                                <tr>
+                                    <td class="label-col">ID:</td>
+                                    <td class="value-col">
+                                        <span class="id-badge" th:text="'PET-' + ${carteira.petId}">PET-3</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- TABELA DE VACINAS -->
+            <div class="section-header">
+                Histórico de Vacinação
+            </div>
+
+            <div th:if="${#lists.isEmpty(carteira.vacinas)}" style="text-align: center; color: #64748b; padding: 40px; background-color: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1;">
+                Nenhuma vacina registrada.
+            </div>
+
+            <table class="vaccine-table" th:if="${!#lists.isEmpty(carteira.vacinas)}">
+                <thead>
+                <tr>
+                    <!-- Centralização de TODAS as colunas solicitada -->
+                    <th class="center-header" style="width: 35%;">Vacina</th>
+                    <th class="center-header" style="width: 15%;">Aplicação</th>
+                    <th class="center-header" style="width: 15%;">Reforço</th>
+                    <th class="center-header" style="width: 15%;">Lote</th>
+                    <th class="center-header" style="width: 20%;">Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="vacina : ${carteira.vacinas}">
+                    <!-- Centralização de TODAS as colunas solicitada -->
+                    <td class="center" th:text="${vacina.nomeVacina}">V8 Polivalente</td>
+                    <td class="center" th:text="${vacina.dataAplicacao}">26/11/2025</td>
+                    <td class="center" th:text="${vacina.dataReforco}">15/12/2025</td>
+                    <td class="center" style="font-family: monospace;" th:text="${vacina.lote}">L2024</td>
+                    <td class="center">
+                        <span th:if="${vacina.status == 'EM_DIA'}" class="badge-pill status-em-dia">EM DIA</span>
+                        <span th:if="${vacina.status == 'VENCIDA'}" class="badge-pill status-vencida">VENCIDA</span>
+                        <span th:if="${vacina.status == 'PROXIMA'}" class="badge-pill status-proxima">PRÓXIMA</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+        <!-- FOOTER (Agora posicionado no fim do card) -->
+        <div class="footer">
+            <p style="margin-bottom: 5px;">Este documento é um registro digital gerado pela plataforma PetDoc.</p>
+            <p>Consulte seu veterinário para validação clínica das informações contidas neste documento.</p>
+            <div class="footer-brand">PetDoc <span style="font-weight: normal; font-size: 8pt; color: #64748b;">- Cuidando da saúde do seu pet</span></div>
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

@@ -21,7 +21,7 @@ const FooterComponent = {
                 <ul class="footer-links">
                     <li><a href="/dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
                     <li><a href="/dashboard"><i class="fas fa-paw"></i> Meus Pets</a></li>
-                    <li><a href="#"><i class="fas fa-question-circle"></i> Ajuda</a></li>
+                    <li><a href="/ajuda"><i class="fas fa-question-circle"></i> Ajuda</a></li>
                 </ul>
             </div>
 
@@ -50,16 +50,35 @@ const FooterComponent = {
         <div class="footer-bottom">
             <p class="footer-copyright">
                 © {{ currentYear }} PetDoc. Todos os direitos reservados.
+                <span v-if="appVersion" class="app-version">| MVP v{{ appVersion }}</span>
             </p>
-            <div class="footer-credits">
-                Feito com <i class="fas fa-heart"></i> para você e seu pet
-            </div>
         </div>
     </footer>
     `,
     data() {
         return {
-            currentYear: new Date().getFullYear()
+            currentYear: new Date().getFullYear(),
+            appVersion: null
         };
+    },
+    mounted() {
+        this.fetchVersion();
+    },
+    methods: {
+        async fetchVersion() {
+            try {
+                const response = await fetch('/api/version');
+                if (response.ok) {
+                    const data = await response.json();
+                    this.appVersion = data.version;
+                } else {
+                    console.warn('Não foi possível carregar a versão da aplicação');
+                    this.appVersion = '1.0.0'; // Fallback version
+                }
+            } catch (error) {
+                console.error('Erro ao carregar versão da aplicação:', error);
+                this.appVersion = '1.0.0'; // Fallback version
+            }
+        }
     }
 };

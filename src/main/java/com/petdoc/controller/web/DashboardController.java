@@ -34,4 +34,9 @@ public class DashboardController {
     public String exibirPerfil() {
         return "perfil/index";
     }
+
+    @GetMapping("/ajuda")
+    public String exibirAjuda() {
+        return "ajuda";
+    }
 }

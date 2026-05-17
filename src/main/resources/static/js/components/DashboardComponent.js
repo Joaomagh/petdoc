@@ -89,10 +89,6 @@ const DashboardComponent = {
         </div>
         <h2>{{ filters.busca || filters.especie ? 'Nenhum pet encontrado' : 'Você ainda não cadastrou nenhum pet' }}</h2>
         <p>{{ filters.busca || filters.especie ? 'Tente ajustar os filtros de busca' : 'Que tal começar agora?' }}</p>
-        <button v-if="!filters.busca && !filters.especie" @click="openAddModal" class="btn-primary">
-          <i class="fas fa-plus"></i>
-          Cadastrar meu primeiro pet
-        </button>
       </div>
 
       <!-- Grid de Pets -->
@@ -126,7 +122,7 @@ const DashboardComponent = {
                 <i class="fas fa-syringe"></i>
                 <span>{{ pet.totalVacinas || 0 }} {{ (pet.totalVacinas || 0) === 1 ? 'vacina' : 'vacinas' }}</span>
               </p>
-              <div v-if="pet.vacinasVencidas > 0 || pet.vacinasProximas > 0" class="vaccine-badges">
+              <div class="vaccine-badges">
                 <span v-if="pet.vacinasVencidas > 0" class="badge badge-danger">
                   <i class="fas fa-exclamation-triangle"></i>
                   {{ pet.vacinasVencidas }} vencida{{ pet.vacinasVencidas > 1 ? 's' : '' }}
@@ -134,6 +130,14 @@ const DashboardComponent = {
                 <span v-if="pet.vacinasProximas > 0" class="badge badge-warning">
                   <i class="fas fa-clock"></i>
                   {{ pet.vacinasProximas }} próxima{{ pet.vacinasProximas > 1 ? 's' : '' }}
+                </span>
+                <span v-if="pet.vacinasVencidas === 0 && pet.vacinasProximas === 0 && (pet.totalVacinas || 0) === 0" class="badge badge-neutral">
+                  <i class="fas fa-info-circle"></i>
+                  Nenhuma registrada
+                </span>
+                <span v-else-if="pet.vacinasVencidas === 0 && pet.vacinasProximas === 0 && (pet.totalVacinas || 0) > 0" class="badge badge-success">
+                  <i class="fas fa-check-circle"></i>
+                  Em dia
                 </span>
               </div>
             </div>
@@ -206,17 +210,36 @@ const DashboardComponent = {
                     <option v-for="raca in racas" :key="raca.name" :value="raca.name">
                       {{ raca.name }}
                     </option>
+                    <option v-if="petForm.especie && !loadingRacas" value="outro">Outro</option>
                   </select>
                 </div>
 
+                <div v-if="petForm.raca === 'outro'" class="form-group">
+                  <label for="racaCustomizada" class="form-label required">Raça Personalizada</label>
+                  <input
+                    id="racaCustomizada"
+                    v-model="petForm.racaCustomizada"
+                    type="text"
+                    class="form-input"
+                    :class="{ 'input-error': formErrors.racaCustomizada }"
+                    placeholder="Digite a raça do seu pet"
+                    required
+                  >
+                  <span v-if="formErrors.racaCustomizada" class="error-message">{{ formErrors.racaCustomizada }}</span>
+                </div>
+
                 <div class="form-group">
-                  <label for="dataNascimento" class="form-label">Data de Nascimento</label>
+                  <label for="dataNascimento" class="form-label required">Data de Nascimento</label>
                   <input
                     id="dataNascimento"
                     v-model="petForm.dataNascimento"
                     type="date"
                     class="form-input"
+                    :class="{ 'input-error': formErrors.dataNascimento }"
+                    :max="today"
+                    required
                   >
+                  <span v-if="formErrors.dataNascimento" class="error-message">{{ formErrors.dataNascimento }}</span>
                 </div>
 
                 <div class="modal-footer">
@@ -372,9 +395,9 @@ const DashboardComponent = {
     </div>
   `,
     components: {
-    'header-component': HeaderComponent,
-    'footer-component': FooterComponent,
-    'confirm-modal': window.ConfirmModal
+        'header-component': HeaderComponent,
+        'footer-component': FooterComponent,
+        'confirm-modal': window.ConfirmModal
     },
     data() {
         return {
@@ -399,6 +422,7 @@ const DashboardComponent = {
                 nome: '',
                 especie: '',
                 raca: '',
+                racaCustomizada: '',
                 dataNascimento: ''
             },
             formErrors: {},
@@ -482,6 +506,7 @@ const DashboardComponent = {
                 nome: '',
                 especie: '',
                 raca: '',
+                racaCustomizada: '',
                 dataNascimento: ''
             };
             this.formErrors = {};
@@ -495,6 +520,7 @@ const DashboardComponent = {
                 nome: pet.nome,
                 especie: pet.especie,
                 raca: pet.raca || '',
+                racaCustomizada: '',
                 dataNascimento: pet.dataNascimento || ''
             };
             this.formErrors = {};
@@ -502,7 +528,7 @@ const DashboardComponent = {
 
             // Carregar raças se já houver espécie selecionada
             if (pet.especie) {
-                this.loadRacas();
+                this.loadRacasForEdit(pet.raca);
             }
         },
 
@@ -513,6 +539,7 @@ const DashboardComponent = {
                 nome: '',
                 especie: '',
                 raca: '',
+                racaCustomizada: '',
                 dataNascimento: ''
             };
             this.formErrors = {};
@@ -532,6 +559,14 @@ const DashboardComponent = {
 
                 if (response.ok) {
                     this.racas = await response.json();
+                    // Se não estiver editando um pet e o campo raça estiver vazio,
+                    // define "Vira-lata (SRD)" como default se existir na lista
+                    if (!this.editingPet && !this.petForm.raca) {
+                        const viraLata = this.racas.find(r => r.name === 'Vira-lata (SRD)');
+                        if (viraLata) {
+                            this.petForm.raca = viraLata.name;
+                        }
+                    }
                 } else {
                     this.racas = [];
                 }
@@ -541,6 +576,45 @@ const DashboardComponent = {
             } finally {
                 this.loadingRacas = false;
             }
+        },
+
+        async loadRacasForEdit(originalRaca) {
+            if (!this.petForm.especie) {
+                this.racas = [];
+                return;
+            }
+
+            this.loadingRacas = true;
+            try {
+                const response = await fetch(`/api/racas?especie=${this.petForm.especie}`, {
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    this.racas = await response.json();
+                    // Verifica se a raça original do pet está na lista de raças conhecidas
+                    if (originalRaca) {
+                        const isKnown = this.racas.some(r => r.name === originalRaca);
+                        if (!isKnown) {
+                            // Raça personalizada - define como "outro" e preenche o campo customizado
+                            this.petForm.raca = 'outro';
+                            this.petForm.racaCustomizada = originalRaca;
+                        }
+                    }
+                } else {
+                    this.racas = [];
+                }
+            } catch (error) {
+                console.error('Erro ao carregar raças:', error);
+                this.racas = [];
+            } finally {
+                this.loadingRacas = false;
+            }
+        },
+
+        isKnownRaca(raca, especie) {
+            // Verifica se a raça está na lista de raças carregadas
+            return this.racas.some(r => r.name === raca);
         },
 
         validateForm() {
@@ -555,6 +629,26 @@ const DashboardComponent = {
             if (!this.petForm.especie) {
                 this.formErrors.especie = 'Espécie é obrigatória';
                 isValid = false;
+            }
+
+            // Valida raça customizada quando "outro" é selecionado
+            if (this.petForm.raca === 'outro' && (!this.petForm.racaCustomizada || this.petForm.racaCustomizada.trim() === '')) {
+                this.formErrors.racaCustomizada = 'Informe a raça do seu pet';
+                isValid = false;
+            }
+
+            // Valida data de nascimento
+            if (!this.petForm.dataNascimento) {
+                this.formErrors.dataNascimento = 'Data de nascimento é obrigatória';
+                isValid = false;
+            } else {
+                const dataNascimento = new Date(this.petForm.dataNascimento);
+                const hoje = new Date();
+                hoje.setHours(0, 0, 0, 0);
+                if (dataNascimento > hoje) {
+                    this.formErrors.dataNascimento = 'A data de nascimento não pode ser no futuro';
+                    isValid = false;
+                }
             }
 
             return isValid;
@@ -574,13 +668,21 @@ const DashboardComponent = {
 
                 const method = this.editingPet ? 'PUT' : 'POST';
 
+                // Prepara o payload com a raça correta
+                const payload = {
+                    nome: this.petForm.nome,
+                    especie: this.petForm.especie,
+                    raca: this.petForm.raca === 'outro' ? this.petForm.racaCustomizada : this.petForm.raca,
+                    dataNascimento: this.petForm.dataNascimento
+                };
+
                 const response = await fetch(url, {
                     method: method,
                     headers: {
                         'Content-Type': 'application/json'
                     },
                     credentials: 'include',
-                    body: JSON.stringify(this.petForm)
+                    body: JSON.stringify(payload)
                 });
 
                 const data = await response.json();
@@ -600,15 +702,15 @@ const DashboardComponent = {
             }
         },
 
-    confirmDelete(pet) {
-      this.$refs.confirmDeletePet.open({
-        titulo: 'Excluir Pet',
-        mensagem: `Tem certeza que deseja excluir ${pet.nome}?`,
-        confirmText: 'Excluir',
-        cancelText: 'Cancelar',
-        variant: 'danger',
-        onConfirm: () => this.deletePet(pet)
-      });
+        confirmDelete(pet) {
+            this.$refs.confirmDeletePet.open({
+                titulo: 'Excluir Pet',
+                mensagem: `Tem certeza que deseja excluir ${pet.nome}?`,
+                confirmText: 'Excluir',
+                cancelText: 'Cancelar',
+                variant: 'danger',
+                onConfirm: () => this.deletePet(pet)
+            });
         },
 
         async deletePet(pet) {
