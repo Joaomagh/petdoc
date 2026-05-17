@@ -8,6 +8,7 @@ import com.petdoc.dto.api.registro.RegistroResponseDTO;
 import com.petdoc.dto.web.TutorCadastroDTO;
 import com.petdoc.model.Tutor;
 import com.petdoc.repository.TutorRepository;
+import com.petdoc.service.PetService;
 import com.petdoc.service.TutorService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -21,40 +22,50 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Controller REST para autenticação via API
- * Suporta o frontend Vue.js moderno
+ * Controller REST para autenticacao via API.
+ * Suporta o frontend Vue.js moderno.
  */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthApiController {
 
+    private static final String REDIRECT_DASHBOARD = "/dashboard";
+    private static final String REDIRECT_ONBOARDING_PRIMEIRO_PET = "/dashboard?onboarding=primeiro-pet";
+
     private final TutorRepository tutorRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PetService petService;
     private final TutorService tutorService;
 
-    public AuthApiController(TutorRepository tutorRepository, PasswordEncoder passwordEncoder, TutorService tutorService) {
+    public AuthApiController(TutorRepository tutorRepository,
+                             PasswordEncoder passwordEncoder,
+                             PetService petService,
+                             TutorService tutorService) {
         this.tutorRepository = tutorRepository;
         this.passwordEncoder = passwordEncoder;
+        this.petService = petService;
         this.tutorService = tutorService;
     }
 
     /**
-     * Endpoint para login via API REST
-     * Realiza autenticação e cria sessão Spring Security
+     * Endpoint para login via API REST.
+     * Realiza autenticacao e cria sessao Spring Security.
      */
     @PostMapping("/login")
-    public ResponseEntity<?> login(
-            @Valid @RequestBody LoginRequestDTO loginRequest,
-            BindingResult bindingResult,
-            HttpServletRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDTO loginRequest,
+                                   BindingResult bindingResult,
+                                   HttpServletRequest request) {
 
-        // Valida erros de binding
         if (bindingResult.hasErrors()) {
             List<String> erros = bindingResult.getAllErrors()
                     .stream()
@@ -63,8 +74,8 @@ public class AuthApiController {
 
             ErrorResponseDTO errorResponse = new ErrorResponseDTO(
                     HttpStatus.BAD_REQUEST.value(),
-                    "Erro de validação",
-                    "Os dados fornecidos são inválidos",
+                    "Erro de valida\u00E7\u00E3o",
+                    "Os dados fornecidos s\u00E3o inv\u00E1lidos",
                     request.getRequestURI(),
                     erros
             );
@@ -72,51 +83,44 @@ public class AuthApiController {
         }
 
         try {
-            // Busca o tutor pelo email
             Tutor tutor = tutorRepository.findByEmail(loginRequest.email())
-                    .orElseThrow(() -> new RuntimeException("Credenciais inválidas"));
+                    .orElseThrow(() -> new RuntimeException("Credenciais inv\u00E1lidas"));
 
-            // Verifica a senha
             if (!passwordEncoder.matches(loginRequest.senha(), tutor.getPassword())) {
-                throw new RuntimeException("Credenciais inválidas");
+                throw new RuntimeException("Credenciais inv\u00E1lidas");
             }
 
-            // Cria a autenticação do Spring Security
             Authentication authentication = new UsernamePasswordAuthenticationToken(
                     tutor,
                     tutor.getPassword(),
                     tutor.getAuthorities()
             );
 
-            // Define o contexto de segurança
             SecurityContext securityContext = SecurityContextHolder.getContext();
             securityContext.setAuthentication(authentication);
 
-            // Salva o contexto na sessão
             HttpSession session = request.getSession(true);
             session.setAttribute(
                     HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                     securityContext
             );
 
-            // Cria a resposta de sucesso
             LoginResponseDTO.DadosUsuarioDTO dadosUsuario =
                     new LoginResponseDTO.DadosUsuarioDTO(tutor.getNome(), tutor.getEmail());
 
             LoginResponseDTO response = new LoginResponseDTO(
                     true,
                     "Login realizado com sucesso",
-                    "/dashboard",
+                    determinarRedirectUrl(tutor),
                     dadosUsuario
             );
 
             return ResponseEntity.ok(response);
-
         } catch (Exception e) {
             ErrorResponseDTO errorResponse = new ErrorResponseDTO(
                     HttpStatus.UNAUTHORIZED.value(),
-                    "Falha na autenticação",
-                    "Email ou senha inválidos",
+                    "Falha na autentica\u00E7\u00E3o",
+                    "Email ou senha inv\u00E1lidos",
                     request.getRequestURI()
             );
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
@@ -124,13 +128,14 @@ public class AuthApiController {
     }
 
     /**
-     * Endpoint para verificar se o usuário está autenticado
+     * Endpoint para verificar se o usuario esta autenticado.
      */
     @GetMapping("/status")
     public ResponseEntity<?> checkAuthStatus() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
-        if (authentication != null && authentication.isAuthenticated()
+        if (authentication != null
+                && authentication.isAuthenticated()
                 && !"anonymousUser".equals(authentication.getPrincipal())) {
 
             Tutor tutor = (Tutor) authentication.getPrincipal();
@@ -139,8 +144,8 @@ public class AuthApiController {
 
             LoginResponseDTO response = new LoginResponseDTO(
                     true,
-                    "Usuário autenticado",
-                    "/dashboard",
+                    "Usu\u00E1rio autenticado",
+                    determinarRedirectUrl(tutor),
                     dadosUsuario
             );
             return ResponseEntity.ok(response);
@@ -149,22 +154,20 @@ public class AuthApiController {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(new ErrorResponseDTO(
                         HttpStatus.UNAUTHORIZED.value(),
-                        "Não autenticado",
-                        "Usuário não está autenticado",
+                        "N\u00E3o autenticado",
+                        "Usu\u00E1rio n\u00E3o est\u00E1 autenticado",
                         "/api/auth/status"
                 ));
     }
 
     /**
-     * Endpoint para registro de novo tutor via API REST
+     * Endpoint para registro de novo tutor via API REST.
      */
     @PostMapping("/registro")
-    public ResponseEntity<?> registro(
-            @Valid @RequestBody RegistroRequestDTO registroRequest,
-            BindingResult bindingResult,
-            HttpServletRequest request) {
+    public ResponseEntity<?> registro(@Valid @RequestBody RegistroRequestDTO registroRequest,
+                                      BindingResult bindingResult,
+                                      HttpServletRequest request) {
 
-        // Valida erros de binding
         if (bindingResult.hasErrors()) {
             List<String> erros = bindingResult.getAllErrors()
                     .stream()
@@ -173,7 +176,7 @@ public class AuthApiController {
 
             ErrorResponseDTO errorResponse = new ErrorResponseDTO(
                     HttpStatus.BAD_REQUEST.value(),
-                    "Erro de validação",
+                    "Erro de valida\u00E7\u00E3o",
                     String.join(", ", erros),
                     request.getRequestURI(),
                     erros
@@ -182,25 +185,21 @@ public class AuthApiController {
         }
 
         try {
-            // Cria DTO para o service
             TutorCadastroDTO tutorDTO = new TutorCadastroDTO(
                     registroRequest.nome(),
                     registroRequest.email(),
                     registroRequest.senha()
             );
 
-            // Cadastra o tutor
             tutorService.cadastrar(tutorDTO);
 
-            // Retorna sucesso
             RegistroResponseDTO response = new RegistroResponseDTO(
                     true,
-                    "Cadastro realizado com sucesso! Por favor, faça o login.",
+                    "Cadastro realizado com sucesso! Por favor, fa\u00E7a o login.",
                     "/login"
             );
 
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
-
         } catch (Exception e) {
             ErrorResponseDTO errorResponse = new ErrorResponseDTO(
                     HttpStatus.BAD_REQUEST.value(),
@@ -210,5 +209,11 @@ public class AuthApiController {
             );
             return ResponseEntity.badRequest().body(errorResponse);
         }
+    }
+
+    private String determinarRedirectUrl(Tutor tutor) {
+        return petService.contarPetsPorTutor(tutor.getId()) == 0
+                ? REDIRECT_ONBOARDING_PRIMEIRO_PET
+                : REDIRECT_DASHBOARD;
     }
 }

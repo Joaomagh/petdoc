@@ -442,6 +442,7 @@ const DashboardComponent = {
             vaccineErrors: {},
             savingVaccine: false,
             today: new Date().toISOString().split('T')[0],
+            onboardingPrimeiroPetProcessado: false,
             alert: {
                 show: false,
                 type: 'success',
@@ -471,8 +472,8 @@ const DashboardComponent = {
         }
     },
     mounted() {
-        this.loadDashboard();
         this.checkForSuccessMessage();
+        this.loadDashboard();
     },
     methods: {
         async loadDashboard() {
@@ -488,6 +489,7 @@ const DashboardComponent = {
                 }
 
                 this.dashboard = await response.json();
+                this.handlePrimeiroPetOnboarding();
             } catch (error) {
                 console.error('Erro ao carregar dashboard:', error);
                 this.showAlert('error', 'Erro ao carregar dados do dashboard', 'fas fa-exclamation-circle');
@@ -899,6 +901,33 @@ const DashboardComponent = {
             if (sucessoMsg) {
                 this.showAlert('success', sucessoMsg, 'fas fa-check-circle');
             }
+        },
+
+        handlePrimeiroPetOnboarding() {
+            if (this.onboardingPrimeiroPetProcessado || !this.isPrimeiroPetOnboarding()) {
+                return;
+            }
+
+            this.onboardingPrimeiroPetProcessado = true;
+
+            if (this.dashboard.kpis.totalPets === 0) {
+                this.openAddModal();
+                this.showAlert('info', 'Vamos comecar cadastrando o seu primeiro pet.', 'fas fa-paw');
+            }
+
+            this.clearOnboardingParam();
+        },
+
+        isPrimeiroPetOnboarding() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('onboarding') === 'primeiro-pet';
+        },
+
+        clearOnboardingParam() {
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.delete('onboarding');
+            const nextUrl = `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`;
+            window.history.replaceState({}, document.title, nextUrl || currentUrl.pathname);
         },
 
         getVacinasPorTipo(tipoLabel) {
