@@ -52,8 +52,10 @@ public class PetApiController {
             Pet pet = petService.buscarPetPorId(id);
             List<Vacina> vacinas = vacinaService.listarVacinasPorPet(id);
             Tutor tutor = usuarioLogadoService.getTutorAutenticado();
+            List<VacinaInfoDTO> vacinasDTO = vacinaService.montarVacinasInfo(vacinas);
+            List<VacinaGrupoDTO> vacinaGroups = vacinaService.montarGruposHistorico(vacinasDTO);
 
-            PetDetalhesDTO dto = PetDetalhesDTO.fromPet(pet, vacinas, tutor.getNome());
+            PetDetalhesDTO dto = PetDetalhesDTO.fromPet(pet, vacinasDTO, vacinaGroups, tutor.getNome());
             return ResponseEntity.ok(dto);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();

@@ -1,5 +1,7 @@
 package com.petdoc.service;
 
+import com.petdoc.dto.api.pet.VacinaGrupoDTO;
+import com.petdoc.dto.api.pet.VacinaInfoDTO;
 import com.petdoc.model.Pet;
 import com.petdoc.model.Tutor;
 import com.petdoc.model.Vacina;
@@ -252,6 +254,23 @@ class VacinaServiceTest {
     }
 
     @Test
+    void testCriarVacina_ComDataAplicacaoFutura_LancaExcecao() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            vacinaService.criarVacina(
+                    petDoTutorLogado,
+                    null,
+                    "Vacina Customizada",
+                    LocalDate.now().plusDays(1),
+                    null,
+                    "LOTE999"
+            );
+        });
+
+        assertEquals("Data de aplicação não pode ser no futuro", exception.getMessage());
+        verify(vacinaRepository, never()).save(any(Vacina.class));
+    }
+
+    @Test
     void testListarVacinasPorPet() {
         // Arrange
         Vacina v1 = new Vacina();
@@ -269,6 +288,198 @@ class VacinaServiceTest {
         assertEquals(2, resultado.size());
         verify(petService, times(1)).buscarPetPorId(1L);
         verify(vacinaRepository, times(1)).findByPetIdOrderByDataAplicacaoDesc(1L);
+    }
+
+    @Test
+    void testDeterminarStatusReforco_DeveRetornarPendenteQuandoNaoExisteDoseMaisRecente() {
+        vacinaDoTutorLogado.setNomeCustomizado("V10");
+        vacinaDoTutorLogado.setDataReforco(LocalDate.now());
+
+        String status = vacinaService.determinarStatusReforco(vacinaDoTutorLogado, List.of(vacinaDoTutorLogado));
+
+        assertEquals(VacinaService.STATUS_REFORCO_PENDENTE, status);
+        assertTrue(vacinaService.podeConcluirReforco(vacinaDoTutorLogado, List.of(vacinaDoTutorLogado)));
+    }
+
+    @Test
+    void testDeterminarStatusReforco_DeveRetornarConcluidoQuandoExisteDoseMaisRecenteDaMesmaVacina() {
+        VacinaModelo modelo = new VacinaModelo();
+        modelo.setId(10L);
+        modelo.setNome("V10");
+
+        vacinaDoTutorLogado.setVacinaModelo(modelo);
+
+        Vacina reforcoAplicado = new Vacina();
+        reforcoAplicado.setId(3L);
+        reforcoAplicado.setPet(petDoTutorLogado);
+        reforcoAplicado.setVacinaModelo(modelo);
+        reforcoAplicado.setDataAplicacao(vacinaDoTutorLogado.getDataReforco().plusDays(1));
+
+        List<Vacina> vacinas = List.of(reforcoAplicado, vacinaDoTutorLogado);
+
+        String status = vacinaService.determinarStatusReforco(vacinaDoTutorLogado, vacinas);
+        Vacina doseQueConcluiu = vacinaService.buscarDoseQueConcluiReforco(vacinaDoTutorLogado, vacinas);
+
+        assertEquals(VacinaService.STATUS_REFORCO_CONCLUIDO, status);
+        assertFalse(vacinaService.podeConcluirReforco(vacinaDoTutorLogado, vacinas));
+        assertNotNull(doseQueConcluiu);
+        assertEquals(reforcoAplicado.getDataAplicacao(), doseQueConcluiu.getDataAplicacao());
+    }
+
+    @Test
+    void testDeterminarStatusReforco_DeveRetornarConcluidoParaVacinaCustomizadaQuandoExisteNovaDoseComMesmoNome() {
+        vacinaDoTutorLogado.setVacinaModelo(null);
+        vacinaDoTutorLogado.setNomeCustomizado("Giardia");
+
+        Vacina reforcoAplicado = new Vacina();
+        reforcoAplicado.setId(4L);
+        reforcoAplicado.setPet(petDoTutorLogado);
+        reforcoAplicado.setNomeCustomizado("Giardia");
+        reforcoAplicado.setDataAplicacao(vacinaDoTutorLogado.getDataReforco().plusDays(5));
+
+        String status = vacinaService.determinarStatusReforco(vacinaDoTutorLogado, List.of(reforcoAplicado, vacinaDoTutorLogado));
+        Vacina doseQueConcluiu = vacinaService.buscarDoseQueConcluiReforco(vacinaDoTutorLogado, List.of(reforcoAplicado, vacinaDoTutorLogado));
+
+        assertEquals(VacinaService.STATUS_REFORCO_CONCLUIDO, status);
+        assertNotNull(doseQueConcluiu);
+        assertEquals(reforcoAplicado.getDataAplicacao(), doseQueConcluiu.getDataAplicacao());
+    }
+
+    @Test
+    void testDeterminarStatusReforco_DeveRetornarSemReforcoQuandoVacinaNaoTemDataDeReforco() {
+        vacinaDoTutorLogado.setDataReforco(null);
+
+        String status = vacinaService.determinarStatusReforco(vacinaDoTutorLogado, List.of(vacinaDoTutorLogado));
+
+        assertEquals(VacinaService.STATUS_REFORCO_SEM_REFORCO, status);
+        assertFalse(vacinaService.podeConcluirReforco(vacinaDoTutorLogado, List.of(vacinaDoTutorLogado)));
+    }
+
+    @Test
+    void testPodeConcluirReforco_DeveRetornarFalseQuandoReforcoAindaEstaNoFuturo() {
+        vacinaDoTutorLogado.setNomeCustomizado("V10");
+        vacinaDoTutorLogado.setDataReforco(LocalDate.now().plusDays(1));
+
+        assertEquals(VacinaService.STATUS_REFORCO_PENDENTE,
+                vacinaService.determinarStatusReforco(vacinaDoTutorLogado, List.of(vacinaDoTutorLogado)));
+        assertFalse(vacinaService.podeConcluirReforco(vacinaDoTutorLogado, List.of(vacinaDoTutorLogado)));
+    }
+
+    @Test
+    void testBuscarDoseQueConcluiReforco_NaoDeveConsiderarDoseAntesDaDataPrevista() {
+        vacinaDoTutorLogado.setNomeCustomizado("V10");
+        vacinaDoTutorLogado.setDataReforco(LocalDate.now().plusDays(1));
+
+        Vacina doseAntecipada = new Vacina();
+        doseAntecipada.setId(5L);
+        doseAntecipada.setPet(petDoTutorLogado);
+        doseAntecipada.setNomeCustomizado("V10");
+        doseAntecipada.setDataAplicacao(LocalDate.now());
+
+        List<Vacina> vacinas = List.of(doseAntecipada, vacinaDoTutorLogado);
+
+        assertNull(vacinaService.buscarDoseQueConcluiReforco(vacinaDoTutorLogado, vacinas));
+        assertEquals(VacinaService.STATUS_REFORCO_PENDENTE,
+                vacinaService.determinarStatusReforco(vacinaDoTutorLogado, vacinas));
+    }
+
+    @Test
+    void testMontarVacinasInfo_DeveIncluirStatusEDataDeConclusao() {
+        vacinaDoTutorLogado.setNomeCustomizado("Leish-Tec");
+        vacinaDoTutorLogado.setDataAplicacao(LocalDate.now().minusDays(20));
+        vacinaDoTutorLogado.setDataReforco(LocalDate.now().minusDays(1));
+
+        Vacina reforcoAplicado = new Vacina();
+        reforcoAplicado.setId(30L);
+        reforcoAplicado.setPet(petDoTutorLogado);
+        reforcoAplicado.setNomeCustomizado("Leish-Tec");
+        reforcoAplicado.setDataAplicacao(LocalDate.now());
+        reforcoAplicado.setLote("L30");
+
+        List<VacinaInfoDTO> vacinasInfo = vacinaService.montarVacinasInfo(List.of(reforcoAplicado, vacinaDoTutorLogado));
+
+        VacinaInfoDTO doseOriginal = vacinasInfo.stream()
+                .filter(vacina -> vacina.id().equals(vacinaDoTutorLogado.getId()))
+                .findFirst()
+                .orElseThrow();
+
+        VacinaInfoDTO doseNova = vacinasInfo.stream()
+                .filter(vacina -> vacina.id().equals(reforcoAplicado.getId()))
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals(VacinaService.STATUS_REFORCO_CONCLUIDO, doseOriginal.statusReforco());
+        assertFalse(doseOriginal.podeConcluirReforco());
+        assertEquals(reforcoAplicado.getDataAplicacao(), doseOriginal.dataConclusaoReforco());
+
+        assertEquals(VacinaService.STATUS_REFORCO_SEM_REFORCO, doseNova.statusReforco());
+        assertFalse(doseNova.podeConcluirReforco());
+    }
+
+    @Test
+    void testMontarGruposHistorico_DeveAgruparOrdenarEEscolherProximaDose() {
+        VacinaInfoDTO leishPendencia = vacinaInfo(11L, "Leish-Tec",
+                LocalDate.now().minusDays(14), LocalDate.now(), "PENDENTE", true, null, 101L);
+        VacinaInfoDTO leishHistorico = vacinaInfo(10L, "Leish-Tec",
+                LocalDate.now().minusMonths(2), LocalDate.now().minusDays(14), "CONCLUIDO", false, LocalDate.now().minusDays(14), 101L);
+        VacinaInfoDTO v8Agendada = vacinaInfo(21L, "V8 Polivalente",
+                LocalDate.now().minusDays(7), LocalDate.now().plusDays(5), "PENDENTE", false, null, 201L);
+        VacinaInfoDTO giardiaSemPendencia = vacinaInfo(31L, "Giárdia",
+                LocalDate.now().minusDays(30), null, "SEM_REFORCO", false, null, null);
+
+        List<VacinaGrupoDTO> grupos = vacinaService.montarGruposHistorico(List.of(
+                giardiaSemPendencia,
+                v8Agendada,
+                leishHistorico,
+                leishPendencia
+        ));
+
+        assertEquals(3, grupos.size());
+        assertEquals("Leish-Tec", grupos.get(0).nomeVacina());
+        assertEquals("REGISTRAR_HOJE", grupos.get(0).statusGrupo());
+        assertEquals(leishPendencia.id(), grupos.get(0).proximaDose().id());
+        assertEquals(2, grupos.get(0).totalDoses());
+
+        assertEquals("V8 Polivalente", grupos.get(1).nomeVacina());
+        assertEquals("REFORCO_AGENDADO", grupos.get(1).statusGrupo());
+        assertEquals(v8Agendada.id(), grupos.get(1).proximaDose().id());
+
+        assertEquals("Giárdia", grupos.get(2).nomeVacina());
+        assertEquals("SEM_PENDENCIAS", grupos.get(2).statusGrupo());
+        assertNull(grupos.get(2).proximaDose());
+    }
+
+    @Test
+    void testMontarGruposHistorico_DevePriorizarReforcoAtrasadoAntesDosDemais() {
+        VacinaInfoDTO atraso = vacinaInfo(41L, "Raiva",
+                LocalDate.now().minusMonths(2), LocalDate.now().minusDays(3), "PENDENTE", true, null, 301L);
+        VacinaInfoDTO hoje = vacinaInfo(42L, "V8 Polivalente",
+                LocalDate.now().minusMonths(1), LocalDate.now(), "PENDENTE", true, null, 302L);
+        VacinaInfoDTO futuro = vacinaInfo(43L, "Giárdia",
+                LocalDate.now().minusDays(20), LocalDate.now().plusDays(10), "PENDENTE", false, null, 303L);
+
+        List<VacinaGrupoDTO> grupos = vacinaService.montarGruposHistorico(List.of(hoje, futuro, atraso));
+
+        assertEquals(List.of("Raiva", "V8 Polivalente", "Giárdia"),
+                grupos.stream().map(VacinaGrupoDTO::nomeVacina).toList());
+        assertEquals("REFORCO_ATRASADO", grupos.get(0).statusGrupo());
+        assertEquals("REGISTRAR_HOJE", grupos.get(1).statusGrupo());
+        assertEquals("REFORCO_AGENDADO", grupos.get(2).statusGrupo());
+    }
+
+    @Test
+    void testMontarGruposHistorico_DeveAgruparPorNomeCustomizadoIgnorandoMaiusculasEMinusculas() {
+        VacinaInfoDTO dose1 = vacinaInfo(51L, "Giárdia",
+                LocalDate.now().minusDays(40), null, "SEM_REFORCO", false, null, null);
+        VacinaInfoDTO dose2 = vacinaInfo(52L, "giárdia",
+                LocalDate.now().minusDays(10), null, "SEM_REFORCO", false, null, null);
+
+        List<VacinaGrupoDTO> grupos = vacinaService.montarGruposHistorico(List.of(dose1, dose2));
+
+        assertEquals(1, grupos.size());
+        assertEquals(2, grupos.get(0).totalDoses());
+        assertEquals("Giárdia", grupos.get(0).nomeVacina());
+        assertEquals(List.of(52L, 51L), grupos.get(0).doses().stream().map(VacinaInfoDTO::id).toList());
     }
 
     @Test
@@ -327,5 +538,26 @@ class VacinaServiceTest {
 
         assertEquals("Você não tem permissão para acessar este recurso.", exception.getMessage());
         verify(vacinaRepository, never()).delete(any(Vacina.class));
+    }
+    private VacinaInfoDTO vacinaInfo(Long id,
+                                     String nomeVacina,
+                                     LocalDate dataAplicacao,
+                                     LocalDate dataReforco,
+                                     String statusReforco,
+                                     boolean podeConcluirReforco,
+                                     LocalDate dataConclusaoReforco,
+                                     Long vacinaModeloId) {
+        return new VacinaInfoDTO(
+                id,
+                nomeVacina,
+                dataAplicacao,
+                dataReforco,
+                dataConclusaoReforco,
+                "Não Informado",
+                vacinaModeloId,
+                vacinaModeloId == null ? nomeVacina : null,
+                statusReforco,
+                podeConcluirReforco
+        );
     }
 }

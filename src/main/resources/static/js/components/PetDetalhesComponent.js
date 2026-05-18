@@ -87,6 +87,9 @@ const PetDetalhesComponent = {
                 Adicionar Vacina
               </button>
             </div>
+            <p v-if="vacinas.length > 1" class="section-helper">
+              Agrupado por vacina. Cada bloco destaca a próxima ação e deixa o histórico anterior mais leve.
+            </p>
 
             <!-- Empty State -->
             <div v-if="vacinas.length === 0" class="empty-state">
@@ -98,63 +101,157 @@ const PetDetalhesComponent = {
             </div>
 
             <!-- Lista de Vacinas -->
-            <div v-else class="vaccines-grid">
-              <div v-for="vacina in vacinas" :key="vacina.id" class="vaccine-card">
-                <div class="vaccine-header">
-                  <div class="vaccine-icon">
-                    <i class="fas fa-syringe"></i>
-                  </div>
-                  <div class="vaccine-name">
-                    <h3 :title="vacina.nomeVacina">{{ vacina.nomeVacina }}</h3>
-                  </div>
-                  <div class="vaccine-header-actions">
-                    <button @click="openEditVaccineModal(vacina)" class="btn-icon-sm" title="Editar vacina">
-                      <i class="fas fa-pencil-alt"></i>
-                    </button>
-                    <button @click="confirmDeleteVacina(vacina)" class="btn-icon-sm danger" title="Excluir vacina">
-                      <i class="fas fa-trash-alt"></i>
-                    </button>
-                  </div>
-                </div>
-                <div class="vaccine-body">
-                  <div class="vaccine-info">
-                    <i class="fas fa-calendar-check"></i>
-                    <div>
-                      <span class="info-label">Data de Aplicação</span>
-                      <span class="info-value">{{ formatDate(vacina.dataAplicacao) }}</span>
+            <div v-else class="vaccine-groups">
+              <details
+                v-for="grupo in vacinaGroups"
+                :key="grupo.key"
+                class="vaccine-group"
+                :open="!!grupo.proximaDose"
+              >
+                <summary class="vaccine-group-summary">
+                  <div class="group-summary-main">
+                    <div class="vaccine-icon">
+                      <i class="fas fa-syringe"></i>
+                    </div>
+                    <div class="group-summary-text">
+                      <h3>{{ grupo.nomeVacina }}</h3>
+                      <div class="group-summary-meta">
+                        <span class="group-chip">{{ grupo.totalDoses }} dose{{ grupo.totalDoses > 1 ? 's' : '' }}</span>
+                        <span class="group-chip" v-if="grupo.proximaDose">
+                          Reforço em {{ formatDate(grupo.proximaDose.dataReforco) }}
+                        </span>
+                        <span class="group-chip muted" v-else>
+                          Carteira desta vacina em dia
+                        </span>
+                      </div>
                     </div>
                   </div>
-                  <div class="vaccine-info" v-if="vacina.dataReforco">
-                    <i class="fas fa-calendar-alt"></i>
-                    <div>
-                      <span class="info-label">Próximo Reforço</span>
-                      <span class="info-value" :class="{'reforco-vencido': isOverdue(vacina.dataReforco)}">
-                        {{ formatDate(vacina.dataReforco) }}
-                        <span v-if="isOverdue(vacina.dataReforco)" class="badge-vencido">
-                          <i class="fas fa-exclamation-triangle"></i> Vencido
-                        </span>
-                        <span v-else-if="isUpcoming(vacina.dataReforco)" class="badge-proximo">
-                          <i class="fas fa-clock"></i> Próximo
-                        </span>
+                  <div class="group-summary-side">
+                    <span :class="['vaccine-status-badge', getGroupStatusMeta(grupo).className]">
+                      {{ getGroupStatusMeta(grupo).label }}
+                    </span>
+                    <i class="fas fa-chevron-down group-summary-arrow"></i>
+                  </div>
+                </summary>
+
+                <div class="vaccine-group-body">
+                  <div :class="['group-next-dose', { 'is-actionable': grupo.proximaDose && grupo.proximaDose.podeConcluirReforco }]">
+                    <div class="group-panel-header">
+                      <h4>{{ grupo.proximaDose ? 'Próxima ação' : 'Resumo desta vacina' }}</h4>
+                      <span v-if="grupo.proximaDose" :class="['vaccine-status-badge', getGroupStatusMeta(grupo).className]">
+                        {{ getGroupStatusMeta(grupo).label }}
                       </span>
                     </div>
-                  </div>
-                  <div class="vaccine-info" v-else>
-                    <i class="fas fa-calendar-times"></i>
-                    <div>
-                      <span class="info-label">Próximo Reforço</span>
-                      <span class="info-value text-muted">Não agendado</span>
+
+                    <div v-if="grupo.proximaDose" class="group-next-dose-content">
+                      <div class="vaccine-info">
+                        <i class="fas fa-calendar-check"></i>
+                        <div>
+                          <span class="info-label">Dose base</span>
+                          <span class="info-value">{{ formatDate(grupo.proximaDose.dataAplicacao) }}</span>
+                        </div>
+                      </div>
+                      <div class="vaccine-info">
+                        <i class="fas fa-calendar-alt"></i>
+                        <div>
+                          <span class="info-label">Reforço previsto</span>
+                          <span class="info-value" :class="{'reforco-vencido': isOverdue(grupo.proximaDose.dataReforco)}">
+                            {{ formatDate(grupo.proximaDose.dataReforco) }}
+                            <span v-if="isOverdue(grupo.proximaDose.dataReforco)" class="badge-vencido">
+                              <i class="fas fa-exclamation-triangle"></i> Vencido
+                            </span>
+                            <span v-else-if="isUpcoming(grupo.proximaDose.dataReforco)" class="badge-proximo">
+                              <i class="fas fa-clock"></i> Próximo
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+                      <span v-if="grupo.proximaDose.podeConcluirReforco" class="reforco-helper helper-success">
+                        <i class="fas fa-check-circle"></i>
+                        Essa é a dose pronta para registrar agora.
+                      </span>
+                      <span v-else class="reforco-helper helper-muted">
+                        <i class="fas fa-calendar-day"></i>
+                        Disponível para registro a partir de {{ formatDate(grupo.proximaDose.dataReforco) }}
+                      </span>
+                      <button
+                        v-if="grupo.proximaDose.podeConcluirReforco"
+                        @click="openConcluirReforcoModal(grupo.proximaDose)"
+                        type="button"
+                        class="btn-primary btn-next-action"
+                      >
+                        <i class="fas fa-check-circle"></i>
+                        Registrar reforço aplicado
+                      </button>
+                    </div>
+
+                    <div v-else class="group-empty-state">
+                      <i class="fas fa-check-circle"></i>
+                      <span>Nenhum reforço pendente agora. Use o histórico ao lado para consultar as doses registradas.</span>
                     </div>
                   </div>
-                  <div class="vaccine-info" v-if="vacina.lote">
-                    <i class="fas fa-barcode"></i>
-                    <div>
-                      <span class="info-label">Lote</span>
-                      <span class="info-value">{{ vacina.lote }}</span>
+
+                  <div class="group-history">
+                    <div class="group-panel-header">
+                      <h4>{{ grupo.proximaDose ? 'Doses anteriores' : 'Histórico desta vacina' }}</h4>
+                      <span v-if="getHistoricoExibidoTotal(grupo) > 0" class="group-history-count">
+                        {{ getHistoricoExibidoTotal(grupo) }} registro{{ getHistoricoExibidoTotal(grupo) > 1 ? 's' : '' }}
+                      </span>
+                    </div>
+
+                    <div v-if="getHistoricoExibido(grupo).length > 0" class="dose-list">
+                      <div v-for="vacina in getHistoricoExibido(grupo)" :key="vacina.id" class="dose-row">
+                        <div class="dose-row-main">
+                          <div class="dose-row-title">
+                            Dose aplicada em {{ formatDate(vacina.dataAplicacao) }}
+                          </div>
+                          <div class="dose-row-meta">
+                            <span v-if="vacina.dataReforco">
+                              Reforço previsto: {{ formatDate(vacina.dataReforco) }}
+                            </span>
+                            <span v-else>
+                              Sem reforço agendado
+                            </span>
+                            <span v-if="vacina.statusReforco === 'CONCLUIDO'">
+                              Reforço registrado em {{ formatDate(vacina.dataConclusaoReforco) }}
+                            </span>
+                            <span v-if="vacina.lote">
+                              Lote: {{ vacina.lote }}
+                            </span>
+                          </div>
+                        </div>
+                        <div class="dose-row-side">
+                          <span v-if="shouldShowHistoryBadge(vacina)" :class="['vaccine-status-badge', getStatusMeta(vacina).className]">
+                            {{ getStatusMeta(vacina).label }}
+                          </span>
+                          <div class="dose-row-actions">
+                            <button @click="openEditVaccineModal(vacina)" class="btn-icon-sm" title="Editar vacina">
+                              <i class="fas fa-pencil-alt"></i>
+                            </button>
+                            <button @click="confirmDeleteVacina(vacina)" class="btn-icon-sm danger" title="Excluir vacina">
+                              <i class="fas fa-trash-alt"></i>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      v-if="shouldShowHistoryToggle(grupo)"
+                      type="button"
+                      class="btn-history-toggle"
+                      @click="toggleHistoryGroup(grupo.key)"
+                    >
+                      {{ isHistoryExpanded(grupo.key)
+                        ? 'Mostrar menos'
+                        : getHistoryToggleLabel(grupo) }}
+                    </button>
+                    <div v-if="getHistoricoExibido(grupo).length === 0" class="dose-list-empty">
+                      <i class="fas fa-syringe"></i>
+                      <span>Esta é a primeira dose registrada desta vacina.</span>
                     </div>
                   </div>
                 </div>
-              </div>
+              </details>
             </div>
           </div>
         </div>
@@ -167,7 +264,7 @@ const PetDetalhesComponent = {
             <div class="modal-header">
               <h3>
                 <i class="fas fa-syringe"></i>
-                {{ editingVaccine ? 'Editar Vacina' : 'Adicionar Nova Vacina' }}
+                {{ editingVaccine ? 'Editar Vacina' : completionSourceVaccine ? 'Registrar Reforço desta Dose' : 'Adicionar Nova Vacina' }}
               </h3>
               <button @click="closeVaccineModal" class="btn-close">
                 <i class="fas fa-times"></i>
@@ -175,6 +272,14 @@ const PetDetalhesComponent = {
             </div>
             <div class="modal-body">
               <form @submit.prevent="saveVaccine">
+                <div v-if="completionSourceVaccine && !editingVaccine" class="completion-banner">
+                  <i class="fas fa-info-circle"></i>
+                  <span>
+                    Você está registrando o reforço da dose de <strong>{{ completionSourceVaccine.nomeVacina }}</strong>
+                    aplicada em {{ formatDate(completionSourceVaccine.dataAplicacao) }}. Isso criará uma nova dose no histórico.
+                  </span>
+                </div>
+
                 <div class="form-group">
                   <label for="vaccineModelo" class="form-label required">Selecione a Vacina</label>
                   <select
@@ -270,7 +375,7 @@ const PetDetalhesComponent = {
                   <button type="submit" class="btn-primary" :disabled="savingVaccine">
                     <span v-if="!savingVaccine">
                       <i class="fas fa-save"></i>
-                      {{ editingVaccine ? 'Atualizar Vacina' : 'Salvar Vacina' }}
+                      {{ editingVaccine ? 'Atualizar Vacina' : completionSourceVaccine ? 'Salvar Reforço desta Dose' : 'Salvar Vacina' }}
                     </span>
                     <span v-else>
                       <i class="fas fa-spinner fa-spin"></i>
@@ -306,11 +411,15 @@ const PetDetalhesComponent = {
                 idadeFormatada: ''
             },
             vacinas: [],
+            vacinaGroups: [],
             vacinasModelo: [], // Lista de vacinas do catálogo
             tutorNome: '',
             loading: true,
             showVaccineModal: false,
             editingVaccine: null,
+            completionSourceVaccine: null,
+            historyPreviewLimit: 2,
+            expandedHistoryGroups: {},
             vaccineForm: {
                 vacinaModeloId: null,
                 nomeCustomizado: '',
@@ -321,7 +430,7 @@ const PetDetalhesComponent = {
             vaccineErrors: {},
             savingVaccine: false,
             gerandoCarteira: false,
-            today: new Date().toISOString().split('T')[0],
+            today: '',
             alert: {
                 show: false,
                 type: '',
@@ -331,6 +440,7 @@ const PetDetalhesComponent = {
         };
     },
     mounted() {
+        this.today = this.getTodayLocalDate();
         this.extractPetId();
         this.loadPetDetails();
         this.checkForSuccessMessage();
@@ -354,6 +464,7 @@ const PetDetalhesComponent = {
                 const data = await response.json();
                 this.pet = data.pet;
                 this.vacinas = data.vacinas || [];
+                this.vacinaGroups = data.vacinaGroups || [];
                 this.tutorNome = data.tutorNome || '';
 
                 // Carregar catálogo de vacinas após obter os dados do pet
@@ -380,6 +491,71 @@ const PetDetalhesComponent = {
             } catch (error) {
                 console.error('Erro ao carregar catálogo de vacinas:', error);
                 // Não mostrar alerta, pois é uma funcionalidade secundária
+            }
+        },
+
+        getHistoricoExibido(grupo) {
+            const historico = this.getHistoricoExibidoCompleto(grupo);
+
+            if (historico.length <= this.historyPreviewLimit || this.isHistoryExpanded(grupo?.key)) {
+                return historico;
+            }
+
+            return historico.slice(0, this.historyPreviewLimit);
+        },
+
+        getHistoricoExibidoCompleto(grupo) {
+            if (!grupo || !Array.isArray(grupo.doses)) {
+                return [];
+            }
+
+            if (!grupo.proximaDose) {
+                return grupo.doses;
+            }
+
+            return grupo.doses.filter((vacina) => vacina.id !== grupo.proximaDose.id);
+        },
+
+        getHistoricoExibidoTotal(grupo) {
+            return this.getHistoricoExibidoCompleto(grupo).length;
+        },
+
+        shouldShowHistoryToggle(grupo) {
+            return this.getHistoricoExibidoTotal(grupo) > this.historyPreviewLimit;
+        },
+
+        getHistoryToggleLabel(grupo) {
+            const hiddenCount = this.getHistoricoExibidoTotal(grupo) - this.historyPreviewLimit;
+            return `Ver mais ${hiddenCount} dose${hiddenCount > 1 ? 's' : ''}`;
+        },
+
+        isHistoryExpanded(groupKey) {
+            return !!this.expandedHistoryGroups[groupKey];
+        },
+
+        toggleHistoryGroup(groupKey) {
+            this.expandedHistoryGroups = {
+                ...this.expandedHistoryGroups,
+                [groupKey]: !this.expandedHistoryGroups[groupKey]
+            };
+        },
+
+        shouldShowHistoryBadge(vacina) {
+            return vacina?.statusReforco === 'CONCLUIDO';
+        },
+
+        getGroupStatusMeta(grupo) {
+            switch (grupo?.statusGrupo) {
+                case 'REFORCO_ATRASADO':
+                    return { label: 'Reforço pendente', className: 'status-pendente' };
+                case 'REGISTRAR_HOJE':
+                    return { label: 'Registrar hoje', className: 'status-hoje' };
+                case 'REFORCO_AGENDADO':
+                    return { label: 'Reforço agendado', className: 'status-agendado' };
+                case 'HISTORICO_EM_DIA':
+                    return { label: 'Histórico em dia', className: 'status-concluido' };
+                default:
+                    return { label: 'Sem pendências', className: 'status-sem-reforco' };
             }
         },
 
@@ -413,29 +589,35 @@ const PetDetalhesComponent = {
             }
         },
 
-        formatDate(dateString) {
-            if (!dateString) return 'N/A';
-            // Parse date as local date to avoid timezone issues
+        parseLocalDate(dateString) {
+            if (!dateString) return null;
             const [year, month, day] = dateString.split('-');
-            const date = new Date(year, month - 1, day);
+            return new Date(year, month - 1, day);
+        },
+
+        getTodayLocalDate() {
+            const today = new Date();
+            const timezoneOffsetInMs = today.getTimezoneOffset() * 60 * 1000;
+            return new Date(today.getTime() - timezoneOffsetInMs).toISOString().split('T')[0];
+        },
+
+        formatDate(dateString) {
+            const date = this.parseLocalDate(dateString);
+            if (!date) return 'N/A';
             return date.toLocaleDateString('pt-BR');
         },
 
         isOverdue(dateString) {
-            if (!dateString) return false;
-            // Parse date as local date to avoid timezone issues
-            const [year, month, day] = dateString.split('-');
-            const date = new Date(year, month - 1, day);
+            const date = this.parseLocalDate(dateString);
+            if (!date) return false;
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             return date < today;
         },
 
         isUpcoming(dateString) {
-            if (!dateString) return false;
-            // Parse date as local date to avoid timezone issues
-            const [year, month, day] = dateString.split('-');
-            const date = new Date(year, month - 1, day);
+            const date = this.parseLocalDate(dateString);
+            if (!date) return false;
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             const thirtyDaysFromNow = new Date();
@@ -444,8 +626,39 @@ const PetDetalhesComponent = {
             return date >= today && date <= thirtyDaysFromNow;
         },
 
+        isFuture(dateString) {
+            const date = this.parseLocalDate(dateString);
+            if (!date) return false;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            return date > today;
+        },
+
+        getStatusMeta(vacina) {
+            if (!vacina) {
+                return { label: 'Sem dados', className: 'status-sem-reforco' };
+            }
+
+            if (vacina.statusReforco === 'CONCLUIDO') {
+                return { label: 'Reforço concluído', className: 'status-concluido' };
+            }
+
+            if (vacina.statusReforco === 'PENDENTE' && vacina.podeConcluirReforco) {
+                return this.isOverdue(vacina.dataReforco)
+                    ? { label: 'Reforço pendente', className: 'status-pendente' }
+                    : { label: 'Registrar hoje', className: 'status-hoje' };
+            }
+
+            if (vacina.statusReforco === 'PENDENTE' && this.isFuture(vacina.dataReforco)) {
+                return { label: 'Reforço agendado', className: 'status-agendado' };
+            }
+
+            return { label: 'Sem reforço', className: 'status-sem-reforco' };
+        },
+
         openAddVaccineModal() {
             this.editingVaccine = null;
+            this.completionSourceVaccine = null;
             this.vaccineForm = {
                 vacinaModeloId: null,
                 nomeCustomizado: '',
@@ -457,8 +670,23 @@ const PetDetalhesComponent = {
             this.showVaccineModal = true;
         },
 
+        openConcluirReforcoModal(vacina) {
+            this.editingVaccine = null;
+            this.completionSourceVaccine = vacina;
+            this.vaccineForm = {
+                vacinaModeloId: vacina.vacinaModeloId || (vacina.nomeCustomizado ? 'outra' : null),
+                nomeCustomizado: vacina.nomeCustomizado || '',
+                dataAplicacao: this.today,
+                dataReforco: '',
+                lote: ''
+            };
+            this.vaccineErrors = {};
+            this.showVaccineModal = true;
+        },
+
         openEditVaccineModal(vacina) {
             this.editingVaccine = vacina;
+            this.completionSourceVaccine = null;
             this.vaccineForm = {
                 vacinaModeloId: vacina.vacinaModeloId || (vacina.nomeCustomizado ? 'outra' : null),
                 nomeCustomizado: vacina.nomeCustomizado || '',
@@ -473,6 +701,7 @@ const PetDetalhesComponent = {
         closeVaccineModal() {
             this.showVaccineModal = false;
             this.editingVaccine = null;
+            this.completionSourceVaccine = null;
             this.vaccineForm = {
                 vacinaModeloId: null,
                 nomeCustomizado: '',
@@ -494,6 +723,7 @@ const PetDetalhesComponent = {
             // Validação
             this.vaccineErrors = {};
             let hasError = false;
+            const isConfirmingReforco = !!this.completionSourceVaccine && !this.editingVaccine;
 
             if (!this.vaccineForm.vacinaModeloId) {
                 this.vaccineErrors.vacinaModeloId = 'Selecione uma vacina';
@@ -509,6 +739,9 @@ const PetDetalhesComponent = {
 
             if (!this.vaccineForm.dataAplicacao) {
                 this.vaccineErrors.dataAplicacao = 'Data de aplicação é obrigatória';
+                hasError = true;
+            } else if (this.parseLocalDate(this.vaccineForm.dataAplicacao) > this.parseLocalDate(this.today)) {
+                this.vaccineErrors.dataAplicacao = 'Data de aplicação não pode ser no futuro';
                 hasError = true;
             }
 
@@ -552,7 +785,10 @@ const PetDetalhesComponent = {
                 const data = await response.json();
 
                 if (response.ok && data.sucesso) {
-                    this.showAlert('success', data.mensagem, 'fas fa-check-circle');
+                    const mensagemSucesso = isConfirmingReforco
+                        ? 'Reforço registrado com sucesso! A dose anterior foi concluída no histórico.'
+                        : data.mensagem;
+                    this.showAlert('success', mensagemSucesso, 'fas fa-check-circle');
                     this.closeVaccineModal();
                     this.loadPetDetails(); // Recarregar para atualizar a lista
                 } else {
