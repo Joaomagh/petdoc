@@ -23,6 +23,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.when;
 
+import com.petdoc.dto.api.dashboard.PetCadastroRequestDTO;
+import com.petdoc.dto.api.dashboard.PetResponseDTO;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import org.springframework.http.HttpStatus;
+
 @ExtendWith(MockitoExtension.class)
 class DashboardApiControllerUnitTest {
 
@@ -159,5 +168,118 @@ class DashboardApiControllerUnitTest {
         assertEquals(3, petDTO.totalVacinas());
         assertEquals(0, petDTO.vacinasVencidas());
         assertEquals(2, petDTO.vacinasProximas());
+    }
+
+    @Test
+    void getDashboard_deveLidarComBuscaEPetsVazios() {
+        Tutor tutor = new Tutor();
+        tutor.setId(8L);
+        tutor.setNome("Ana");
+
+        when(authentication.getName()).thenReturn("ana@example.com");
+        when(tutorService.buscarTutorPorEmail("ana@example.com")).thenReturn(tutor);
+
+        Pet pet = new Pet();
+        pet.setId(3L);
+        pet.setNome("Bidu");
+        pet.setRaca("Poodle");
+
+        when(petService.listarPetsDoTutor("Cachorro")).thenReturn(List.of(pet));
+        when(vacinaService.listarVacinasPorPet(3L)).thenReturn(List.of());
+
+        ResponseEntity<DashboardDTO> response = dashboardApiController.getDashboard("Cachorro", " Bidu ", authentication);
+        
+        assertEquals(200, response.getStatusCode().value());
+        assertEquals(1, response.getBody().pets().size());
+    }
+
+    @Test
+    void getDashboard_deveRetornarInternalServerError() {
+        when(authentication.getName()).thenThrow(new RuntimeException("DB error"));
+        ResponseEntity<DashboardDTO> response = dashboardApiController.getDashboard(null, null, authentication);
+        assertEquals(500, response.getStatusCode().value());
+    }
+
+    @Test
+    void criarPet_sucesso() {
+        Tutor tutor = new Tutor();
+        tutor.setId(1L);
+        
+        Pet petSalvo = new Pet();
+        petSalvo.setId(10L);
+        petSalvo.setNome("Nina");
+
+        when(authentication.getName()).thenReturn("teste@test.com");
+        when(tutorService.buscarTutorPorEmail("teste@test.com")).thenReturn(tutor);
+        when(petService.salvarPet(any(Pet.class))).thenReturn(petSalvo);
+
+        PetCadastroRequestDTO dto = new PetCadastroRequestDTO("Nina", "Gato", "Persa", null);
+        ResponseEntity<PetResponseDTO> response = dashboardApiController.criarPet(dto, authentication);
+
+        assertEquals(HttpStatus.CREATED.value(), response.getStatusCode().value());
+        assertTrue(response.getBody().sucesso());
+    }
+
+    @Test
+    void criarPet_erroException() {
+        when(authentication.getName()).thenThrow(new RuntimeException("Error"));
+        PetCadastroRequestDTO dto = new PetCadastroRequestDTO("Nina", "Gato", "Persa", null);
+        
+        ResponseEntity<PetResponseDTO> response = dashboardApiController.criarPet(dto, authentication);
+        assertEquals(HttpStatus.BAD_REQUEST.value(), response.getStatusCode().value());
+        assertFalse(response.getBody().sucesso());
+    }
+
+    @Test
+    void atualizarPet_sucesso() {
+        Pet petExistente = new Pet();
+        petExistente.setId(10L);
+        
+        when(petService.buscarPetPorId(10L)).thenReturn(petExistente);
+        when(petService.salvarPet(any(Pet.class))).thenReturn(petExistente);
+
+        PetCadastroRequestDTO dto = new PetCadastroRequestDTO("Bidu2", "Cachorro", "Poodle", null);
+        ResponseEntity<PetResponseDTO> response = dashboardApiController.atualizarPet(10L, dto, authentication);
+        
+        assertEquals(HttpStatus.OK.value(), response.getStatusCode().value());
+        assertTrue(response.getBody().sucesso());
+    }
+
+    @Test
+    void atualizarPet_acessoNegado() {
+        when(petService.buscarPetPorId(10L)).thenThrow(new org.springframework.security.access.AccessDeniedException(""));
+        
+        ResponseEntity<PetResponseDTO> response = dashboardApiController.atualizarPet(10L, new PetCadastroRequestDTO("Bidu2", "Cachorro", "Poodle", null), authentication);
+        assertEquals(HttpStatus.FORBIDDEN.value(), response.getStatusCode().value());
+    }
+
+    @Test
+    void atualizarPet_naoEncontrado() {
+        when(petService.buscarPetPorId(10L)).thenThrow(new RuntimeException("Not found"));
+        
+        ResponseEntity<PetResponseDTO> response = dashboardApiController.atualizarPet(10L, new PetCadastroRequestDTO("Bidu2", "Cachorro", "Poodle", null), authentication);
+        assertEquals(HttpStatus.NOT_FOUND.value(), response.getStatusCode().value());
+    }
+
+    @Test
+    void excluirPet_sucesso() {
+        ResponseEntity<PetResponseDTO> response = dashboardApiController.excluirPet(1L, authentication);
+        assertEquals(HttpStatus.OK.value(), response.getStatusCode().value());
+    }
+
+    @Test
+    void excluirPet_acessoNegado() {
+        doThrow(new org.springframework.security.access.AccessDeniedException("")).when(petService).excluirPet(1L);
+        
+        ResponseEntity<PetResponseDTO> response = dashboardApiController.excluirPet(1L, authentication);
+        assertEquals(HttpStatus.FORBIDDEN.value(), response.getStatusCode().value());
+    }
+
+    @Test
+    void excluirPet_naoEncontrado() {
+        doThrow(new RuntimeException("Not found")).when(petService).excluirPet(1L);
+        
+        ResponseEntity<PetResponseDTO> response = dashboardApiController.excluirPet(1L, authentication);
+        assertEquals(HttpStatus.NOT_FOUND.value(), response.getStatusCode().value());
     }
 }

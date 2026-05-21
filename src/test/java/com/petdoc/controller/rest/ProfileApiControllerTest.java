@@ -150,4 +150,56 @@ class ProfileApiControllerTest {
                         .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    @WithMockUser
+    void testAtualizarDados_ValidationErrors() throws Exception {
+        // Envia campos em branco para forçar erro do @Valid
+        ProfileDataDTO dto = new ProfileDataDTO("", "");
+
+        mockMvc.perform(put("/api/perfil/dados")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erro").value("Erro de validação"));
+    }
+
+    @Test
+    @WithMockUser
+    void testAtualizarDados_Exception() throws Exception {
+        ProfileDataDTO dto = new ProfileDataDTO("João", "joao@email.com");
+        when(usuarioLogadoService.getTutorAutenticado()).thenThrow(new RuntimeException("DB Error"));
+
+        mockMvc.perform(put("/api/perfil/dados")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.sucesso").value(false));
+    }
+
+    @Test
+    @WithMockUser
+    void testAlterarSenha_ValidationErrors() throws Exception {
+        // Envia campos em branco para forçar erro do @Valid
+        ProfilePasswordDTO dto = new ProfilePasswordDTO("", "");
+
+        mockMvc.perform(put("/api/perfil/senha")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erro").value("Erro de validação"));
+    }
+
+    @Test
+    @WithMockUser
+    void testAlterarSenha_Exception() throws Exception {
+        ProfilePasswordDTO dto = new ProfilePasswordDTO("senhaAntiga", "novaSenha");
+        when(usuarioLogadoService.getTutorAutenticado()).thenThrow(new RuntimeException("Crypto Error"));
+
+        mockMvc.perform(put("/api/perfil/senha")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.sucesso").value(false));
+    }
 }
