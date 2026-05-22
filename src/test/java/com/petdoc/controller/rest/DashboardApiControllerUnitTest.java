@@ -25,7 +25,6 @@ import static org.mockito.Mockito.when;
 
 import com.petdoc.dto.api.dashboard.PetCadastroRequestDTO;
 import com.petdoc.dto.api.dashboard.PetResponseDTO;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
@@ -64,9 +63,8 @@ class DashboardApiControllerUnitTest {
         when(authentication.getName()).thenReturn("joao@example.com");
         when(tutorService.buscarTutorPorEmail("joao@example.com")).thenReturn(tutor);
         when(petService.contarPetsPorTutor(5L)).thenReturn(2L);
-        when(vacinaService.contarTotalVacinasPorTutor(5L)).thenReturn(6L);
-        when(vacinaService.contarVacinasVencidas(5L)).thenReturn(1L);
-        when(vacinaService.contarLembretesAtivos(5L)).thenReturn(3L);
+        when(vacinaService.calcularResumoVacinalPorTutor(5L))
+                .thenReturn(new VacinaService.ResumoVacinal(6, 1, 3));
         when(petService.listarPetsDoTutor(null)).thenReturn(List.of());
 
         ResponseEntity<DashboardDTO> response = dashboardApiController.getDashboard(null, null, authentication);
@@ -106,14 +104,17 @@ class DashboardApiControllerUnitTest {
         futura.setDataAplicacao(hoje.minusMonths(1));
         futura.setDataReforco(hoje.plusDays(60));
 
+        List<Vacina> vacinas = List.of(vencida, proxima, futura);
+
         when(authentication.getName()).thenReturn("maria@example.com");
         when(tutorService.buscarTutorPorEmail("maria@example.com")).thenReturn(tutor);
         when(petService.contarPetsPorTutor(6L)).thenReturn(1L);
-        when(vacinaService.contarTotalVacinasPorTutor(6L)).thenReturn(3L);
-        when(vacinaService.contarVacinasVencidas(6L)).thenReturn(1L);
-        when(vacinaService.contarLembretesAtivos(6L)).thenReturn(2L);
+        when(vacinaService.calcularResumoVacinalPorTutor(6L))
+                .thenReturn(new VacinaService.ResumoVacinal(3, 1, 1));
         when(petService.listarPetsDoTutor(null)).thenReturn(List.of(pet));
-        when(vacinaService.listarVacinasPorPet(100L)).thenReturn(List.of(vencida, proxima, futura));
+        when(vacinaService.listarVacinasPorPet(100L)).thenReturn(vacinas);
+        when(vacinaService.calcularResumoVacinal(vacinas))
+                .thenReturn(new VacinaService.ResumoVacinal(3, 1, 1));
 
         ResponseEntity<DashboardDTO> response = dashboardApiController.getDashboard(null, null, authentication);
 
@@ -151,14 +152,17 @@ class DashboardApiControllerUnitTest {
         reforcoEmTrintaDias.setDataAplicacao(hoje.minusMonths(1));
         reforcoEmTrintaDias.setDataReforco(hoje.plusDays(30));
 
+        List<Vacina> vacinas = List.of(reforcoHoje, reforcoEmVinteENoveDias, reforcoEmTrintaDias);
+
         when(authentication.getName()).thenReturn("carlos@example.com");
         when(tutorService.buscarTutorPorEmail("carlos@example.com")).thenReturn(tutor);
         when(petService.contarPetsPorTutor(7L)).thenReturn(1L);
-        when(vacinaService.contarTotalVacinasPorTutor(7L)).thenReturn(3L);
-        when(vacinaService.contarVacinasVencidas(7L)).thenReturn(0L);
-        when(vacinaService.contarLembretesAtivos(7L)).thenReturn(3L);
+        when(vacinaService.calcularResumoVacinalPorTutor(7L))
+                .thenReturn(new VacinaService.ResumoVacinal(3, 0, 2));
         when(petService.listarPetsDoTutor(null)).thenReturn(List.of(pet));
-        when(vacinaService.listarVacinasPorPet(200L)).thenReturn(List.of(reforcoHoje, reforcoEmVinteENoveDias, reforcoEmTrintaDias));
+        when(vacinaService.listarVacinasPorPet(200L)).thenReturn(vacinas);
+        when(vacinaService.calcularResumoVacinal(vacinas))
+                .thenReturn(new VacinaService.ResumoVacinal(3, 0, 2));
 
         ResponseEntity<DashboardDTO> response = dashboardApiController.getDashboard(null, null, authentication);
 
@@ -178,18 +182,23 @@ class DashboardApiControllerUnitTest {
 
         when(authentication.getName()).thenReturn("ana@example.com");
         when(tutorService.buscarTutorPorEmail("ana@example.com")).thenReturn(tutor);
-
         Pet pet = new Pet();
         pet.setId(3L);
         pet.setNome("Bidu");
         pet.setRaca("Poodle");
 
+        when(petService.contarPetsPorTutor(8L)).thenReturn(1L);
+        when(vacinaService.calcularResumoVacinalPorTutor(8L))
+                .thenReturn(new VacinaService.ResumoVacinal(0, 0, 0));
         when(petService.listarPetsDoTutor("Cachorro")).thenReturn(List.of(pet));
         when(vacinaService.listarVacinasPorPet(3L)).thenReturn(List.of());
+        when(vacinaService.calcularResumoVacinal(List.of()))
+                .thenReturn(new VacinaService.ResumoVacinal(0, 0, 0));
 
         ResponseEntity<DashboardDTO> response = dashboardApiController.getDashboard("Cachorro", " Bidu ", authentication);
         
         assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
         assertEquals(1, response.getBody().pets().size());
     }
 
