@@ -2,7 +2,6 @@ package com.petdoc.service;
 
 import com.petdoc.dto.api.pet.VacinaGrupoDTO;
 import com.petdoc.dto.api.pet.VacinaInfoDTO;
-import com.petdoc.dto.web.VacinaCadastroDTO;
 import com.petdoc.model.Pet;
 import com.petdoc.model.Tutor;
 import com.petdoc.model.Vacina;
@@ -19,9 +18,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class VacinaService {
+
+    public record ResumoVacinal(
+            int totalAplicadas,
+            int vacinasVencidas,
+            int vacinasProximas
+    ) {
+    }
 
     public static final String STATUS_REFORCO_PENDENTE = "PENDENTE";
     public static final String STATUS_REFORCO_CONCLUIDO = "CONCLUIDO";
@@ -52,37 +59,12 @@ public class VacinaService {
     }
 
     public long contarVacinasVencidas(Long tutorId) {
-        // A data de referência é hoje
-        return vacinaRepository.countByPetTutorIdAndDataReforcoBefore(tutorId, LocalDate.now());
+        return calcularResumoVacinalPorTutor(tutorId).vacinasVencidas();
     }
 
     public long contarLembretesAtivos(Long tutorId) {
-        // A data de referência é hoje
-        return vacinaRepository.countByPetTutorIdAndDataReforcoGreaterThanEqual(tutorId, LocalDate.now());
+        return calcularResumoVacinalPorTutor(tutorId).vacinasProximas();
     }
-
-    /*
-     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
-     * Este método recebia VacinaCadastroDTO (DTO web legado) de formulários Thymeleaf.
-     * Na arquitetura moderna (Vue.js + API REST), o cadastro usa:
-     * PetApiController.adicionarVacina() que recebe VacinaCadastroRequestDTO (DTO da API)
-     *
-     * Mantido comentado para referência histórica.
-     */
-    /*
-    @Transactional
-    public void salvarVacina(Long petId, VacinaCadastroDTO dto) {
-        Pet pet = petService.buscarPetPorId(petId);
-
-        Vacina novaVacina = new Vacina();
-        novaVacina.setNomeCustomizado(dto.nomeVacina());
-        novaVacina.setDataAplicacao(dto.dataAplicacao());
-        novaVacina.setDataReforco(dto.dataReforco());
-        novaVacina.setPet(pet);
-
-        vacinaRepository.save(novaVacina);
-    }
-    */
 
     @Transactional
     public Vacina salvarVacina(Vacina vacina) {
@@ -126,10 +108,10 @@ public class VacinaService {
         if (vacinaModeloId != null) {
             VacinaModelo modelo = vacinaModeloService.buscarPorId(vacinaModeloId);
             vacina.setVacinaModelo(modelo);
-            vacina.setNomeCustomizado(null); // Limpar nome customizado se usar modelo
+            vacina.setNomeCustomizado(null);
         } else if (nomeCustomizado != null && !nomeCustomizado.trim().isEmpty()) {
             vacina.setNomeCustomizado(nomeCustomizado);
-            vacina.setVacinaModelo(null); // Limpar modelo se usar nome customizado
+            vacina.setVacinaModelo(null);
         } else {
             throw new IllegalArgumentException("É necessário selecionar uma vacina do catálogo ou informar um nome customizado");
         }
@@ -155,6 +137,49 @@ public class VacinaService {
                     );
                 })
                 .toList();
+    }
+
+    public ResumoVacinal calcularResumoVacinal(List<Vacina> vacinas) {
+        if (vacinas == null || vacinas.isEmpty()) {
+            return new ResumoVacinal(0, 0, 0);
+        }
+
+        List<VacinaGrupoDTO> grupos = montarGruposHistorico(montarVacinasInfo(vacinas));
+
+        int vacinasVencidas = (int) grupos.stream()
+                .filter(grupo -> STATUS_GRUPO_REFORCO_ATRASADO.equals(grupo.statusGrupo()))
+                .count();
+
+        int vacinasProximas = (int) grupos.stream()
+                .filter(grupo -> STATUS_GRUPO_REGISTRAR_HOJE.equals(grupo.statusGrupo())
+                        || STATUS_GRUPO_REFORCO_AGENDADO.equals(grupo.statusGrupo()))
+                .count();
+
+        return new ResumoVacinal(vacinas.size(), vacinasVencidas, vacinasProximas);
+    }
+
+    public ResumoVacinal calcularResumoVacinalPorTutor(Long tutorId) {
+        List<Vacina> vacinasDoTutor = vacinaRepository.findByTutorIdComPet(tutorId);
+
+        if (vacinasDoTutor.isEmpty()) {
+            return new ResumoVacinal(0, 0, 0);
+        }
+
+        Map<Long, List<Vacina>> vacinasPorPet = vacinasDoTutor.stream()
+                .collect(Collectors.groupingBy(vacina -> vacina.getPet().getId(), LinkedHashMap::new, Collectors.toList()));
+
+        int totalAplicadas = 0;
+        int vacinasVencidas = 0;
+        int vacinasProximas = 0;
+
+        for (List<Vacina> vacinasDoPet : vacinasPorPet.values()) {
+            ResumoVacinal resumoDoPet = calcularResumoVacinal(vacinasDoPet);
+            totalAplicadas += resumoDoPet.totalAplicadas();
+            vacinasVencidas += resumoDoPet.vacinasVencidas();
+            vacinasProximas += resumoDoPet.vacinasProximas();
+        }
+
+        return new ResumoVacinal(totalAplicadas, vacinasVencidas, vacinasProximas);
     }
 
     public List<VacinaGrupoDTO> montarGruposHistorico(List<VacinaInfoDTO> vacinas) {
@@ -225,28 +250,6 @@ public class VacinaService {
     public Vacina buscarVacinaPorId(Long vacinaId) {
         return buscarVacinaDoTutorLogado(vacinaId);
     }
-
-    /*
-     * CÓDIGO LEGADO - Era Thymeleaf (Renderização Server-Side)
-     * Este método recebia VacinaCadastroDTO (DTO web legado) de formulários Thymeleaf.
-     * Na arquitetura moderna (Vue.js + API REST), a atualização usa:
-     * PetApiController.atualizarVacina() que recebe VacinaCadastroRequestDTO (DTO da API)
-     *
-     * Mantido comentado para referência histórica.
-     */
-    /*
-    @Transactional
-    public void atualizarVacina(Long vacinaId, VacinaCadastroDTO dto) {
-        Vacina vacinaParaAtualizar = buscarVacinaDoTutorLogado(vacinaId);
-
-        // Use nome_customizado instead of nome_vacina (deprecated column)
-        vacinaParaAtualizar.setNomeCustomizado(dto.nomeVacina());
-        vacinaParaAtualizar.setDataAplicacao(dto.dataAplicacao());
-        vacinaParaAtualizar.setDataReforco(dto.dataReforco());
-
-        vacinaRepository.save(vacinaParaAtualizar);
-    }
-    */
 
     private VacinaGrupoDTO montarGrupo(String key, List<VacinaInfoDTO> dosesDoGrupo) {
         List<VacinaInfoDTO> dosesOrdenadas = dosesDoGrupo.stream()

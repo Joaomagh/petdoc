@@ -5,8 +5,10 @@ import com.petdoc.TestMailConfig;
 import com.petdoc.dto.api.dashboard.PetCadastroRequestDTO;
 import com.petdoc.model.Pet;
 import com.petdoc.model.Tutor;
+import com.petdoc.model.Vacina;
 import com.petdoc.repository.PetRepository;
 import com.petdoc.repository.TutorRepository;
+import com.petdoc.repository.VacinaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,10 +53,14 @@ class DashboardApiControllerTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private VacinaRepository vacinaRepository;
+
     private Tutor tutor;
 
     @BeforeEach
     void setUp() {
+        vacinaRepository.deleteAll();
         petRepository.deleteAll();
         tutorRepository.deleteAll();
 
@@ -87,6 +93,44 @@ class DashboardApiControllerTest {
                 .andExpect(jsonPath("$.pets[0].especie").value("Cachorro"))
                 .andExpect(jsonPath("$.kpis.totalPets").value(1))
                 .andExpect(jsonPath("$.tutorNome").value("João Silva"));
+    }
+
+    @Test
+    void testGetDashboard_DeveIgnorarReforcoJaConcluidoNosKpisEDadosDoPet() throws Exception {
+        Pet pet = new Pet();
+        pet.setNome("Rex");
+        pet.setEspecie("Cachorro");
+        pet.setRaca("Labrador");
+        pet.setDataNascimento(LocalDate.now().minusYears(2));
+        pet.setTutor(tutor);
+        pet = petRepository.save(pet);
+
+        Vacina doseOriginal = new Vacina();
+        doseOriginal.setPet(pet);
+        doseOriginal.setNomeCustomizado("Giardia");
+        doseOriginal.setDataAplicacao(LocalDate.now().minusMonths(2));
+        doseOriginal.setDataReforco(LocalDate.now().minusDays(10));
+        doseOriginal.setLote("L1");
+        vacinaRepository.save(doseOriginal);
+
+        Vacina reforcoAplicado = new Vacina();
+        reforcoAplicado.setPet(pet);
+        reforcoAplicado.setNomeCustomizado("Giardia");
+        reforcoAplicado.setDataAplicacao(LocalDate.now().minusDays(1));
+        reforcoAplicado.setDataReforco(null);
+        reforcoAplicado.setLote("L2");
+        vacinaRepository.save(reforcoAplicado);
+
+        mockMvc.perform(get("/api/dashboard")
+                        .with(user(tutor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kpis.totalPets").value(1))
+                .andExpect(jsonPath("$.kpis.vacinasDadas").value(2))
+                .andExpect(jsonPath("$.kpis.vacinasVencidas").value(0))
+                .andExpect(jsonPath("$.kpis.visitasMarcadas").value(0))
+                .andExpect(jsonPath("$.pets[0].totalVacinas").value(2))
+                .andExpect(jsonPath("$.pets[0].vacinasVencidas").value(0))
+                .andExpect(jsonPath("$.pets[0].vacinasProximas").value(0));
     }
 
     @Test
