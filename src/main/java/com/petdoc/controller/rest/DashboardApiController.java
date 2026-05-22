@@ -13,7 +13,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -47,9 +46,7 @@ public class DashboardApiController {
             Tutor tutor = tutorService.buscarTutorPorEmail(authentication.getName());
             Long tutorId = tutor.getId();
             long totalPets = petService.contarPetsPorTutor(tutorId);
-            long totalVacinas = vacinaService.contarTotalVacinasPorTutor(tutorId);
-            long totalVencidas = vacinaService.contarVacinasVencidas(tutorId);
-            long totalLembretes = vacinaService.contarLembretesAtivos(tutorId);
+            VacinaService.ResumoVacinal resumoDoTutor = vacinaService.calcularResumoVacinalPorTutor(tutorId);
 
             List<Pet> pets = petService.listarPetsDoTutor(especie);
 
@@ -64,24 +61,21 @@ public class DashboardApiController {
             List<PetDTO> petDTOs = pets.stream()
                     .map(pet -> {
                         List<Vacina> vacinas = vacinaService.listarVacinasPorPet(pet.getId());
-                        int totalVacinasPet = vacinas.size();
-                        int vacinasVencidasPet = (int) vacinas.stream()
-                                .filter(v -> v.getDataReforco() != null && v.getDataReforco().isBefore(LocalDate.now()))
-                                .count();
-                        int vacinasProximasPet = (int) vacinas.stream()
-                                .filter(v -> v.getDataReforco() != null &&
-                                        !v.getDataReforco().isBefore(LocalDate.now()) &&
-                                        v.getDataReforco().isBefore(LocalDate.now().plusDays(30)))
-                                .count();
-                        return PetDTO.fromEntityWithVaccineStats(pet, totalVacinasPet, vacinasVencidasPet, vacinasProximasPet);
+                        VacinaService.ResumoVacinal resumoDoPet = vacinaService.calcularResumoVacinal(vacinas);
+                        return PetDTO.fromEntityWithVaccineStats(
+                                pet,
+                                resumoDoPet.totalAplicadas(),
+                                resumoDoPet.vacinasVencidas(),
+                                resumoDoPet.vacinasProximas()
+                        );
                     })
                     .collect(Collectors.toList());
 
             DashboardDTO.KPIsDTO kpis = new DashboardDTO.KPIsDTO(
                     (int) totalPets,
-                    (int) totalVacinas,
-                    (int) totalVencidas,
-                    (int) totalLembretes
+                    resumoDoTutor.totalAplicadas(),
+                    resumoDoTutor.vacinasVencidas(),
+                    resumoDoTutor.vacinasProximas()
             );
 
             DashboardDTO dashboard = new DashboardDTO(petDTOs, kpis, tutor.getNome());

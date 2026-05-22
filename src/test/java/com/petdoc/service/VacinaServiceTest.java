@@ -102,30 +102,48 @@ class VacinaServiceTest {
 
     @Test
     void testContarVacinasVencidas() {
-        // Arrange
-        LocalDate hoje = LocalDate.now();
-        when(vacinaRepository.countByPetTutorIdAndDataReforcoBefore(1L, hoje)).thenReturn(3L);
+        vacinaDoTutorLogado.setNomeCustomizado("V10");
+        vacinaDoTutorLogado.setDataReforco(LocalDate.now().minusDays(3));
 
-        // Act
+        when(vacinaRepository.findByTutorIdComPet(1L)).thenReturn(List.of(vacinaDoTutorLogado));
+
         long resultado = vacinaService.contarVacinasVencidas(1L);
 
-        // Assert
-        assertEquals(3L, resultado);
-        verify(vacinaRepository, times(1)).countByPetTutorIdAndDataReforcoBefore(1L, hoje);
+        assertEquals(1L, resultado);
+        verify(vacinaRepository, times(1)).findByTutorIdComPet(1L);
     }
 
     @Test
     void testContarLembretesAtivos() {
-        // Arrange
-        LocalDate hoje = LocalDate.now();
-        when(vacinaRepository.countByPetTutorIdAndDataReforcoGreaterThanEqual(1L, hoje)).thenReturn(5L);
+        vacinaDoTutorLogado.setNomeCustomizado("V10");
+        vacinaDoTutorLogado.setDataReforco(LocalDate.now().plusDays(10));
 
-        // Act
+        when(vacinaRepository.findByTutorIdComPet(1L)).thenReturn(List.of(vacinaDoTutorLogado));
+
         long resultado = vacinaService.contarLembretesAtivos(1L);
 
-        // Assert
-        assertEquals(5L, resultado);
-        verify(vacinaRepository, times(1)).countByPetTutorIdAndDataReforcoGreaterThanEqual(1L, hoje);
+        assertEquals(1L, resultado);
+        verify(vacinaRepository, times(1)).findByTutorIdComPet(1L);
+    }
+
+    @Test
+    void testCalcularResumoVacinal_DeveIgnorarReforcoJaConcluidoNosKpis() {
+        vacinaDoTutorLogado.setNomeCustomizado("Giardia");
+        vacinaDoTutorLogado.setDataAplicacao(LocalDate.now().minusMonths(2));
+        vacinaDoTutorLogado.setDataReforco(LocalDate.now().minusDays(15));
+
+        Vacina reforcoAplicado = new Vacina();
+        reforcoAplicado.setId(3L);
+        reforcoAplicado.setPet(petDoTutorLogado);
+        reforcoAplicado.setNomeCustomizado("Giardia");
+        reforcoAplicado.setDataAplicacao(LocalDate.now().minusDays(1));
+        reforcoAplicado.setDataReforco(null);
+
+        VacinaService.ResumoVacinal resumo = vacinaService.calcularResumoVacinal(List.of(reforcoAplicado, vacinaDoTutorLogado));
+
+        assertEquals(2, resumo.totalAplicadas());
+        assertEquals(0, resumo.vacinasVencidas());
+        assertEquals(0, resumo.vacinasProximas());
     }
 
     @Test
