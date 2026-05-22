@@ -289,6 +289,25 @@ class VacinaServiceTest {
     }
 
     @Test
+    void testCriarVacina_ComDataReforcoIgualDataAplicacao_LancaExcecao() {
+        LocalDate hoje = LocalDate.now();
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            vacinaService.criarVacina(
+                    petDoTutorLogado,
+                    null,
+                    "Vacina Customizada",
+                    hoje,
+                    hoje,
+                    "LOTE-IGUAL"
+            );
+        });
+
+        assertEquals("Data de reforço deve ser posterior à data de aplicação", exception.getMessage());
+        verify(vacinaRepository, never()).save(any(Vacina.class));
+    }
+
+    @Test
     void testListarVacinasPorPet() {
         // Arrange
         Vacina v1 = new Vacina();
@@ -384,21 +403,41 @@ class VacinaServiceTest {
     }
 
     @Test
-    void testBuscarDoseQueConcluiReforco_NaoDeveConsiderarDoseAntesDaDataPrevista() {
+    void testPodeConcluirReforco_DeveRetornarTrueQuandoReforcoEhHoje() {
         vacinaDoTutorLogado.setNomeCustomizado("V10");
-        vacinaDoTutorLogado.setDataReforco(LocalDate.now().plusDays(1));
+        vacinaDoTutorLogado.setDataReforco(LocalDate.now());
 
-        Vacina doseAntecipada = new Vacina();
-        doseAntecipada.setId(5L);
-        doseAntecipada.setPet(petDoTutorLogado);
-        doseAntecipada.setNomeCustomizado("V10");
-        doseAntecipada.setDataAplicacao(LocalDate.now());
+        boolean podeConcluir = vacinaService.podeConcluirReforco(vacinaDoTutorLogado, List.of(vacinaDoTutorLogado));
 
-        List<Vacina> vacinas = List.of(doseAntecipada, vacinaDoTutorLogado);
+        assertTrue(podeConcluir);
+    }
 
-        assertNull(vacinaService.buscarDoseQueConcluiReforco(vacinaDoTutorLogado, vacinas));
-        assertEquals(VacinaService.STATUS_REFORCO_PENDENTE,
-                vacinaService.determinarStatusReforco(vacinaDoTutorLogado, vacinas));
+    @Test
+    void testBuscarDoseQueConcluiReforco_DevePreferirMenorIdQuandoDataAplicacaoIgual() {
+        vacinaDoTutorLogado.setNomeCustomizado("V10");
+        vacinaDoTutorLogado.setDataReforco(LocalDate.now().minusDays(5));
+
+        LocalDate dataAplicacao = LocalDate.now().minusDays(1);
+
+        Vacina doseMenorId = new Vacina();
+        doseMenorId.setId(10L);
+        doseMenorId.setPet(petDoTutorLogado);
+        doseMenorId.setNomeCustomizado("V10");
+        doseMenorId.setDataAplicacao(dataAplicacao);
+
+        Vacina doseMaiorId = new Vacina();
+        doseMaiorId.setId(11L);
+        doseMaiorId.setPet(petDoTutorLogado);
+        doseMaiorId.setNomeCustomizado("V10");
+        doseMaiorId.setDataAplicacao(dataAplicacao);
+
+        Vacina doseQueConcluiu = vacinaService.buscarDoseQueConcluiReforco(
+                vacinaDoTutorLogado,
+                List.of(doseMenorId, doseMaiorId, vacinaDoTutorLogado)
+        );
+
+        assertNotNull(doseQueConcluiu);
+        assertEquals(10L, doseQueConcluiu.getId());
     }
 
     @Test
@@ -579,3 +618,4 @@ class VacinaServiceTest {
         );
     }
 }
+

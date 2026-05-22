@@ -169,4 +169,39 @@ class TutorTest {
         assertEquals(1, tutor.getPets().size());
         assertEquals("Rex", tutor.getPets().get(0).getNome());
     }
+
+    @Test
+    void testSettersAndGetters() {
+        Tutor tutor = new Tutor();
+        tutor.setId(5L);
+        tutor.setNome("Maria");
+        tutor.setEmail("maria@gmail.com");
+        tutor.setSenha("123");
+        tutor.setRole("ADMIN");
+
+        assertEquals(5L, tutor.getId());
+        assertEquals("Maria", tutor.getNome());
+        assertEquals("maria@gmail.com", tutor.getEmail());
+        assertEquals("123", tutor.getSenha());
+        assertEquals("ADMIN", tutor.getRole());
+    }
+
+    @Test
+    void testAllArgsConstructorCoverage() {
+        Tutor tutor = new Tutor(10L, "José", "jo@jo.com", "senha", "USER", new ArrayList<>());
+        assertEquals(10L, tutor.getId());
+        assertEquals("José", tutor.getNome());
+    }
+
+    @Test
+    void testEqualsAndHashCodeCoverage() {
+        Tutor t1 = new Tutor(1L, "T1", "t1@email", "s", "U", null);
+        Tutor t2 = new Tutor(1L, "T1", "t1@email", "s", "U", null);
+        Tutor t3 = new Tutor(2L, "T3", "t3@email", "s", "U", null);
+
+        assertEquals(t1, t2);
+        assertNotEquals(t1, t3);
+        assertEquals(t1.hashCode(), t2.hashCode());
+        assertNotEquals(t1.hashCode(), t3.hashCode());
+    }
 }
