@@ -146,4 +146,45 @@ class VacinaTest {
         assertNotNull(vacina.getPet());
         assertEquals("Rex", vacina.getPet().getNome());
     }
+
+    @Test
+    void testGettersAndSettersCoverage() {
+        Vacina v = new Vacina();
+        v.setId(99L);
+        v.setDataAplicacao(LocalDate.of(2023, 1, 1));
+        v.setDataReforco(LocalDate.of(2024, 1, 1));
+        v.setLote("XXX");
+        v.setNomeCustomizado("V10 C");
+        
+        VacinaModelo vm = new VacinaModelo();
+        vm.setId(1L);
+        v.setVacinaModelo(vm);
+
+        assertEquals(99L, v.getId());
+        assertEquals(LocalDate.of(2023, 1, 1), v.getDataAplicacao());
+        assertEquals(LocalDate.of(2024, 1, 1), v.getDataReforco());
+        assertEquals("XXX", v.getLote());
+        assertEquals("V10 C", v.getNomeCustomizado());
+        assertEquals(vm, v.getVacinaModelo());
+    }
+
+    @Test
+    void testAllArgsConstructorCoverage() {
+        Vacina v = new Vacina(5L, LocalDate.now(), LocalDate.now().plusMonths(1), "L2", "N", null, null);
+        assertEquals(5L, v.getId());
+        assertEquals("L2", v.getLote());
+        assertEquals("N", v.getNomeCustomizado());
+    }
+
+    @Test
+    void testEqualsAndHashCodeCoverage() {
+        Vacina v1 = new Vacina(1L, LocalDate.now(), null, "L", "N", null, null);
+        Vacina v2 = new Vacina(1L, LocalDate.now(), null, "L", "N", null, null);
+        Vacina v3 = new Vacina(2L, LocalDate.now(), null, "L2", "N2", null, null);
+
+        assertEquals(v1, v2);
+        assertNotEquals(v1, v3);
+        assertEquals(v1.hashCode(), v2.hashCode());
+        assertNotEquals(v1.hashCode(), v3.hashCode());
+    }
 }

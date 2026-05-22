@@ -2,13 +2,72 @@ package com.petdoc.model;
 
 import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests for Pet model, specifically testing the getIdadeFormatada() business logic
+ * Unit tests for Pet model, testing getters, setters, lombok and the getIdadeFormatada() logic
  */
 class PetTest {
+
+    @Test
+    void testGettersAndSetters() {
+        Pet pet = new Pet();
+        pet.setId(1L);
+        pet.setNome("Rex");
+        pet.setEspecie("Cachorro");
+        pet.setRaca("Beagle");
+        pet.setDataNascimento(LocalDate.of(2020, 1, 1));
+
+        Tutor tutor = new Tutor();
+        tutor.setId(1L);
+        pet.setTutor(tutor);
+
+        Vacina vacina = new Vacina();
+        pet.setVacinas(Collections.singletonList(vacina));
+
+        assertEquals(1L, pet.getId());
+        assertEquals("Rex", pet.getNome());
+        assertEquals("Cachorro", pet.getEspecie());
+        assertEquals("Beagle", pet.getRaca());
+        assertEquals(LocalDate.of(2020, 1, 1), pet.getDataNascimento());
+        assertEquals(tutor, pet.getTutor());
+        assertEquals(1, pet.getVacinas().size());
+    }
+
+    @Test
+    void testAllArgsConstructor() {
+        Tutor tutor = new Tutor();
+        Vacina vacina = new Vacina();
+        Pet pet = new Pet(1L, "Rex", "Cachorro", "Beagle", LocalDate.of(2020, 1, 1), tutor, Collections.singletonList(vacina));
+
+        assertEquals(1L, pet.getId());
+        assertEquals("Rex", pet.getNome());
+        assertEquals("Cachorro", pet.getEspecie());
+    }
+
+    @Test
+    void testEqualsAndHashCode() {
+        Pet pet1 = new Pet(1L, "Rex", "Cachorro", "Beagle", LocalDate.of(2020, 1, 1), null, null);
+        Pet pet2 = new Pet(1L, "Rex", "Cachorro", "Beagle", LocalDate.of(2020, 1, 1), null, null);
+        Pet pet3 = new Pet(2L, "Max", "Cachorro", "Poodle", LocalDate.of(2021, 1, 1), null, null);
+
+        assertEquals(pet1, pet2);
+        assertEquals(pet1.hashCode(), pet2.hashCode());
+        assertNotEquals(pet1, pet3);
+    }
+
+    @Test
+    void testToString() {
+        Pet pet = new Pet(1L, "Rex", "Cachorro", "Beagle", LocalDate.of(2020, 1, 1), null, null);
+        String toStringResult = pet.toString();
+        
+        assertTrue(toStringResult.contains("id=1"));
+        assertTrue(toStringResult.contains("nome=Rex"));
+        // A lista de vacinas tem @ToString.Exclude no model original
+        assertFalse(toStringResult.contains("vacinas="));
+    }
 
     @Test
     void testGetIdadeFormatada_ComDataNascimentoNull() {
