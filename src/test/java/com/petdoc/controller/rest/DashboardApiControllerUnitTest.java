@@ -127,7 +127,7 @@ class DashboardApiControllerUnitTest {
     }
 
     @Test
-    void getDashboard_deveContarVacinasProximasAteVinteENoveDias() {
+    void getDashboard_deveContarSomenteVacinasComReforcoAgendado() {
         Tutor tutor = new Tutor();
         tutor.setId(7L);
         tutor.setNome("Carlos");
@@ -158,11 +158,11 @@ class DashboardApiControllerUnitTest {
         when(tutorService.buscarTutorPorEmail("carlos@example.com")).thenReturn(tutor);
         when(petService.contarPetsPorTutor(7L)).thenReturn(1L);
         when(vacinaService.calcularResumoVacinalPorTutor(7L))
-                .thenReturn(new VacinaService.ResumoVacinal(3, 0, 2));
+            .thenReturn(new VacinaService.ResumoVacinal(3, 0, 0));
         when(petService.listarPetsDoTutor(null)).thenReturn(List.of(pet));
         when(vacinaService.listarVacinasPorPet(200L)).thenReturn(vacinas);
         when(vacinaService.calcularResumoVacinal(vacinas))
-                .thenReturn(new VacinaService.ResumoVacinal(3, 0, 2));
+            .thenReturn(new VacinaService.ResumoVacinal(3, 0, 0));
 
         ResponseEntity<DashboardDTO> response = dashboardApiController.getDashboard(null, null, authentication);
 
@@ -171,7 +171,7 @@ class DashboardApiControllerUnitTest {
         PetDTO petDTO = response.getBody().pets().get(0);
         assertEquals(3, petDTO.totalVacinas());
         assertEquals(0, petDTO.vacinasVencidas());
-        assertEquals(2, petDTO.vacinasProximas());
+        assertEquals(0, petDTO.vacinasProximas());
     }
 
     @Test
