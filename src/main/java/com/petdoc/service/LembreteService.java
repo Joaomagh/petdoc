@@ -93,7 +93,7 @@ public class LembreteService {
         context.setVariable("tipoAviso", tipoAviso.toLowerCase());
         context.setVariable("dataReforcoFormatada", dataFormatada);
         context.setVariable("dashboardUrl", "http://localhost:8080/dashboard");
-        context.setVariable("logoUrl", "cid:petdoc-logo.png");
+        // A logoUrl não será mais usada via contexto, vamos fixar o CID diretamente no html
 
         String assunto = String.format("Lembrete de Reforço PetDoc: %s (%s)", nomePet, nomeVacina);
 
