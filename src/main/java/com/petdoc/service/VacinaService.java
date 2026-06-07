@@ -151,8 +151,7 @@ public class VacinaService {
                 .count();
 
         int vacinasProximas = (int) grupos.stream()
-                .filter(grupo -> STATUS_GRUPO_REGISTRAR_HOJE.equals(grupo.statusGrupo())
-                        || STATUS_GRUPO_REFORCO_AGENDADO.equals(grupo.statusGrupo()))
+            .filter(grupo -> STATUS_GRUPO_REFORCO_AGENDADO.equals(grupo.statusGrupo()))
                 .count();
 
         return new ResumoVacinal(vacinas.size(), vacinasVencidas, vacinasProximas);
