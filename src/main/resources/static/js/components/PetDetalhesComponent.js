@@ -138,9 +138,19 @@ const PetDetalhesComponent = {
                   <div :class="['group-next-dose', { 'is-actionable': grupo.proximaDose && grupo.proximaDose.podeConcluirReforco }]">
                     <div class="group-panel-header">
                       <h4>{{ grupo.proximaDose ? 'Próxima ação' : 'Resumo desta vacina' }}</h4>
-                      <span v-if="grupo.proximaDose" :class="['vaccine-status-badge', getGroupStatusMeta(grupo).className]">
-                        {{ getGroupStatusMeta(grupo).label }}
-                      </span>
+                      <div class="dose-row-side">
+                        <span v-if="grupo.proximaDose" :class="['vaccine-status-badge', getGroupStatusMeta(grupo).className]">
+                          {{ getGroupStatusMeta(grupo).label }}
+                        </span>
+                        <div v-if="grupo.proximaDose" class="dose-row-actions">
+                          <button @click="openEditVaccineModal(grupo.proximaDose)" class="btn-icon-sm" title="Editar vacina">
+                            <i class="fas fa-pencil-alt"></i>
+                          </button>
+                          <button @click="confirmDeleteVacina(grupo.proximaDose)" class="btn-icon-sm danger" title="Excluir vacina">
+                            <i class="fas fa-trash-alt"></i>
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
                     <div v-if="grupo.proximaDose" class="group-next-dose-content">
