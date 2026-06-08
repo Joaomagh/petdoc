@@ -88,7 +88,7 @@ class CarteiraDigitalServiceTest {
     void deveCalcularStatusVacinaEmDiaCorretamente() {
         // Vacina com reforço mais de 30 dias no futuro
         LocalDate dataReforcoFuturo = LocalDate.now().plusMonths(3);
-        String status = VacinaCarteiraDTO.calcularStatus(dataReforcoFuturo);
+        String status = VacinaCarteiraDTO.calcularStatus(dataReforcoFuturo, false);
         assertEquals("EM_DIA", status);
     }
 
@@ -96,7 +96,7 @@ class CarteiraDigitalServiceTest {
     void deveCalcularStatusVacinaVencidaCorretamente() {
         // Vacina com reforço no passado
         LocalDate dataReforcoPassado = LocalDate.now().minusDays(1);
-        String status = VacinaCarteiraDTO.calcularStatus(dataReforcoPassado);
+        String status = VacinaCarteiraDTO.calcularStatus(dataReforcoPassado, false);
         assertEquals("VENCIDA", status);
     }
 
@@ -104,14 +104,14 @@ class CarteiraDigitalServiceTest {
     void deveCalcularStatusVacinaProximaCorretamente() {
         // Vacina com reforço dentro de 30 dias
         LocalDate dataReforcoProximo = LocalDate.now().plusDays(15);
-        String status = VacinaCarteiraDTO.calcularStatus(dataReforcoProximo);
+        String status = VacinaCarteiraDTO.calcularStatus(dataReforcoProximo, false);
         assertEquals("PROXIMA", status);
     }
 
     @Test
     void deveCalcularStatusVacinaSemReforcoComoEmDia() {
         // Vacina sem data de reforço
-        String status = VacinaCarteiraDTO.calcularStatus(null);
+        String status = VacinaCarteiraDTO.calcularStatus(null, false);
         assertEquals("EM_DIA", status);
     }
 
@@ -119,7 +119,7 @@ class CarteiraDigitalServiceTest {
     void deveCalcularStatusVacinaReforcoHojeComoProxima() {
         // Vacina com reforço hoje
         LocalDate hoje = LocalDate.now();
-        String status = VacinaCarteiraDTO.calcularStatus(hoje);
+        String status = VacinaCarteiraDTO.calcularStatus(hoje, false);
         assertEquals("PROXIMA", status);
     }
 
@@ -127,7 +127,7 @@ class CarteiraDigitalServiceTest {
     void deveCalcularStatusVacinaReforcoEm30DiasComoProxima() {
         // Vacina com reforço exatamente em 30 dias
         LocalDate trintaDias = LocalDate.now().plusDays(30);
-        String status = VacinaCarteiraDTO.calcularStatus(trintaDias);
+        String status = VacinaCarteiraDTO.calcularStatus(trintaDias, false);
         assertEquals("PROXIMA", status);
     }
 
@@ -135,8 +135,15 @@ class CarteiraDigitalServiceTest {
     void deveCalcularStatusVacinaReforcoEm31DiasComoEmDia() {
         // Vacina com reforço em 31 dias (fora da janela de 30 dias)
         LocalDate trintaUmDias = LocalDate.now().plusDays(31);
-        String status = VacinaCarteiraDTO.calcularStatus(trintaUmDias);
+        String status = VacinaCarteiraDTO.calcularStatus(trintaUmDias, false);
         assertEquals("EM_DIA", status);
+    }
+
+    @Test
+    void deveCalcularStatusVacinaReforcoConcluida() {
+        LocalDate dataReforcoPassado = LocalDate.now().minusDays(1);
+        String status = VacinaCarteiraDTO.calcularStatus(dataReforcoPassado, true);
+        assertEquals("CONCLUIDA", status);
     }
 
     @Test
@@ -174,7 +181,7 @@ class CarteiraDigitalServiceTest {
     @Test
     void deveConverterVacinaParaDTO() {
         // Act
-        VacinaCarteiraDTO dto = VacinaCarteiraDTO.fromVacina(vacinaEmDia);
+        VacinaCarteiraDTO dto = VacinaCarteiraDTO.fromVacina(vacinaEmDia, Collections.emptyList());
 
         // Assert
         assertEquals("Vacina Antirrábica", dto.nomeVacina());
@@ -194,7 +201,7 @@ class CarteiraDigitalServiceTest {
         vacinaSemLote.setPet(pet);
 
         // Act
-        VacinaCarteiraDTO dto = VacinaCarteiraDTO.fromVacina(vacinaSemLote);
+        VacinaCarteiraDTO dto = VacinaCarteiraDTO.fromVacina(vacinaSemLote, Collections.emptyList());
 
         // Assert
         assertEquals("Não informado", dto.lote());
@@ -210,7 +217,7 @@ class CarteiraDigitalServiceTest {
         vacinaSemReforco.setPet(pet);
 
         // Act
-        VacinaCarteiraDTO dto = VacinaCarteiraDTO.fromVacina(vacinaSemReforco);
+        VacinaCarteiraDTO dto = VacinaCarteiraDTO.fromVacina(vacinaSemReforco, Collections.emptyList());
 
         // Assert
         assertEquals("Não agendado", dto.dataReforco());
