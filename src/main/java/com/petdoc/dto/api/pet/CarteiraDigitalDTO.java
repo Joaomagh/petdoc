@@ -30,7 +30,7 @@ public record CarteiraDigitalDTO(
                 : "Não informada";
 
         List<VacinaCarteiraDTO> vacinasDTO = vacinas.stream()
-                .map(VacinaCarteiraDTO::fromVacina)
+                .map(v -> VacinaCarteiraDTO.fromVacina(v, vacinas))
                 .toList();
 
         return new CarteiraDigitalDTO(

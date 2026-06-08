@@ -290,6 +290,7 @@
         .status-em-dia { background-color: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
         .status-proxima { background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
         .status-vencida { background-color: #ffe4e6; color: #9f1239; border: 1px solid #fda4af; }
+        .status-concluida { background-color: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
 
         /* --- FOOTER (FIXO NO RODAPÉ) --- */
         .footer {
@@ -424,6 +425,7 @@
                         <span th:if="${vacina.status == 'EM_DIA'}" class="badge-pill status-em-dia">EM DIA</span>
                         <span th:if="${vacina.status == 'VENCIDA'}" class="badge-pill status-vencida">VENCIDA</span>
                         <span th:if="${vacina.status == 'PROXIMA'}" class="badge-pill status-proxima">PRÓXIMA</span>
+                        <span th:if="${vacina.status == 'CONCLUIDA'}" class="badge-pill status-concluida">CONCLUÍDA</span>
                     </td>
                 </tr>
                 </tbody>

@@ -5,16 +5,18 @@ import com.petdoc.model.Vacina;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
+import java.util.List;
+
 public record VacinaCarteiraDTO(
         String nomeVacina,
         String dataAplicacao,
         String dataReforco,
         String lote,
-        String status  // "EM_DIA", "VENCIDA", "PROXIMA"
+        String status  // "EM_DIA", "VENCIDA", "PROXIMA", "CONCLUIDA"
 ) {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    public static VacinaCarteiraDTO fromVacina(Vacina vacina) {
+    public static VacinaCarteiraDTO fromVacina(Vacina vacina, List<Vacina> todasVacinas) {
         String dataAplicacaoFormatted = vacina.getDataAplicacao() != null
                 ? vacina.getDataAplicacao().format(DATE_FORMATTER)
                 : "Não informada";
@@ -23,7 +25,15 @@ public record VacinaCarteiraDTO(
                 ? vacina.getDataReforco().format(DATE_FORMATTER)
                 : "Não agendado";
 
-        String status = calcularStatus(vacina.getDataReforco());
+        boolean hasReforcoDado = false;
+        if (vacina.getDataReforco() != null && todasVacinas != null && vacina.getVacinaModelo() != null) {
+            hasReforcoDado = todasVacinas.stream()
+                .anyMatch(v -> v.getVacinaModelo() != null
+                        && v.getVacinaModelo().getId().equals(vacina.getVacinaModelo().getId())
+                        && v.getDataAplicacao().isAfter(vacina.getDataAplicacao()));
+        }
+
+        String status = calcularStatus(vacina.getDataReforco(), hasReforcoDado);
         String loteInfo = vacina.getLote() != null && !vacina.getLote().isEmpty()
                 ? vacina.getLote()
                 : "Não informado";
@@ -37,7 +47,11 @@ public record VacinaCarteiraDTO(
         );
     }
 
-    public static String calcularStatus(LocalDate dataReforco) {
+    public static String calcularStatus(LocalDate dataReforco, boolean hasReforcoDado) {
+        if (hasReforcoDado) {
+            return "CONCLUIDA";
+        }
+
         if (dataReforco == null) {
             return "EM_DIA";
         }
