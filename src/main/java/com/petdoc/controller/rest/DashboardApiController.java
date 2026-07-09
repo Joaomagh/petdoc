@@ -109,14 +109,7 @@ public class DashboardApiController {
     ) {
         try {
             Tutor tutor = tutorService.buscarTutorPorEmail(authentication.getName());
-
-            Pet pet = new Pet();
-            pet.setNome(petDTO.nome());
-            pet.setEspecie(petDTO.especie());
-            pet.setRaca(petDTO.raca());
-            pet.setDataNascimento(petDTO.dataNascimento());
-            pet.setTutor(tutor);
-
+            Pet pet = criarPetParaTutor(petDTO, tutor);
             Pet petSalvo = petService.salvarPet(pet);
 
             return ResponseEntity.status(HttpStatus.CREATED)
@@ -140,12 +133,7 @@ public class DashboardApiController {
     ) {
         try {
             Pet pet = petService.buscarPetPorId(id);
-
-            pet.setNome(petDTO.nome());
-            pet.setEspecie(petDTO.especie());
-            pet.setRaca(petDTO.raca());
-            pet.setDataNascimento(petDTO.dataNascimento());
-
+            aplicarDadosPet(pet, petDTO);
             Pet petAtualizado = petService.salvarPet(pet);
 
             return ResponseEntity.ok(PetResponseDTO.sucesso("Pet atualizado com sucesso!", PetDTO.fromEntity(petAtualizado)));
@@ -160,6 +148,20 @@ public class DashboardApiController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(PetResponseDTO.erro("Erro ao atualizar pet: " + e.getMessage()));
         }
+    }
+
+    private Pet criarPetParaTutor(PetCadastroRequestDTO petDTO, Tutor tutor) {
+        Pet pet = new Pet();
+        aplicarDadosPet(pet, petDTO);
+        pet.setTutor(tutor);
+        return pet;
+    }
+
+    private void aplicarDadosPet(Pet pet, PetCadastroRequestDTO petDTO) {
+        pet.setNome(petDTO.nome());
+        pet.setEspecie(petDTO.especie());
+        pet.setRaca(petDTO.raca());
+        pet.setDataNascimento(petDTO.dataNascimento());
     }
 
     /**
