@@ -42,14 +42,21 @@ public class PetService {
 
     private Pet buscarPetDoTutorLogado(Long petId) {
         Tutor tutorLogado = usuarioLogadoService.getTutorAutenticado();
+        Pet pet = buscarPetOuFalhar(petId);
 
-        Pet pet = petRepository.findById(petId)
+        validarPetPertenceAoTutor(pet, tutorLogado);
+        return pet;
+    }
+
+    private Pet buscarPetOuFalhar(Long petId) {
+        return petRepository.findById(petId)
                 .orElseThrow(() -> new RuntimeException("Pet com ID " + petId + " não encontrado."));
+    }
 
+    private void validarPetPertenceAoTutor(Pet pet, Tutor tutorLogado) {
         if (!pet.getTutor().getId().equals(tutorLogado.getId())) {
             throw new AccessDeniedException("Você não tem permissão para acessar este recurso.");
         }
-        return pet;
     }
 
     public List<Pet> listarPetsDoTutor(String especieFiltro) {
