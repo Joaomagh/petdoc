@@ -43,41 +43,9 @@ public class DashboardApiController {
             Authentication authentication
     ) {
         try {
-            Tutor tutor = tutorService.buscarTutorPorEmail(authentication.getName());
-            Long tutorId = tutor.getId();
-            long totalPets = petService.contarPetsPorTutor(tutorId);
-            VacinaService.ResumoVacinal resumoDoTutor = vacinaService.calcularResumoVacinalPorTutor(tutorId);
-
-            List<Pet> pets = petService.listarPetsDoTutor(especie);
-
-            if (busca != null && !busca.trim().isEmpty()) {
-                String buscaLower = busca.toLowerCase().trim();
-                pets = pets.stream()
-                        .filter(pet -> pet.getNome().toLowerCase().contains(buscaLower) ||
-                                (pet.getRaca() != null && pet.getRaca().toLowerCase().contains(buscaLower)))
-                        .collect(Collectors.toList());
-            }
-
-            List<PetDTO> petDTOs = pets.stream()
-                    .map(pet -> {
-                        List<Vacina> vacinas = vacinaService.listarVacinasPorPet(pet.getId());
-                        VacinaService.ResumoVacinal resumoDoPet = vacinaService.calcularResumoVacinal(vacinas);
-                        return PetDTO.fromEntityWithVaccineStats(
-                                pet,
-                                resumoDoPet.totalAplicadas(),
-                                resumoDoPet.vacinasVencidas(),
-                                resumoDoPet.vacinasProximas()
-                        );
-                    })
-                    .collect(Collectors.toList());
-
-            DashboardDTO.KPIsDTO kpis = new DashboardDTO.KPIsDTO(
-                    (int) totalPets,
-                    resumoDoTutor.totalAplicadas(),
-                    resumoDoTutor.vacinasVencidas(),
-                    resumoDoTutor.vacinasProximas()
-            );
-
+            Tutor tutor = buscarTutorAutenticado(authentication);
+            List<PetDTO> petDTOs = montarPetsDashboard(especie, busca);
+            DashboardDTO.KPIsDTO kpis = montarKpis(tutor.getId());
             DashboardDTO dashboard = new DashboardDTO(petDTOs, kpis, tutor.getNome());
 
             return ResponseEntity.ok(dashboard);
@@ -85,6 +53,53 @@ public class DashboardApiController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
+    }
+
+    private Tutor buscarTutorAutenticado(Authentication authentication) {
+        return tutorService.buscarTutorPorEmail(authentication.getName());
+    }
+
+    private List<PetDTO> montarPetsDashboard(String especie, String busca) {
+        List<Pet> pets = petService.listarPetsDoTutor(especie);
+        return aplicarFiltroBusca(pets, busca).stream()
+                .map(this::montarPetComResumoVacinal)
+                .collect(Collectors.toList());
+    }
+
+    private List<Pet> aplicarFiltroBusca(List<Pet> pets, String busca) {
+        if (busca == null || busca.trim().isEmpty()) {
+            return pets;
+        }
+
+        String buscaLower = busca.toLowerCase().trim();
+        return pets.stream()
+                .filter(pet -> pet.getNome().toLowerCase().contains(buscaLower) ||
+                        (pet.getRaca() != null && pet.getRaca().toLowerCase().contains(buscaLower)))
+                .collect(Collectors.toList());
+    }
+
+    private PetDTO montarPetComResumoVacinal(Pet pet) {
+        List<Vacina> vacinas = vacinaService.listarVacinasPorPet(pet.getId());
+        VacinaService.ResumoVacinal resumoDoPet = vacinaService.calcularResumoVacinal(vacinas);
+
+        return PetDTO.fromEntityWithVaccineStats(
+                pet,
+                resumoDoPet.totalAplicadas(),
+                resumoDoPet.vacinasVencidas(),
+                resumoDoPet.vacinasProximas()
+        );
+    }
+
+    private DashboardDTO.KPIsDTO montarKpis(Long tutorId) {
+        long totalPets = petService.contarPetsPorTutor(tutorId);
+        VacinaService.ResumoVacinal resumoDoTutor = vacinaService.calcularResumoVacinalPorTutor(tutorId);
+
+        return new DashboardDTO.KPIsDTO(
+                (int) totalPets,
+                resumoDoTutor.totalAplicadas(),
+                resumoDoTutor.vacinasVencidas(),
+                resumoDoTutor.vacinasProximas()
+        );
     }
 
     @PostMapping("/pets")
