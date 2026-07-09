@@ -200,6 +200,26 @@ class PetServiceTest {
     }
 
     @Test
+    void testListarPetsDoTutorComFiltro_EmBranco() {
+        // Arrange
+        Pet pet1 = new Pet();
+        pet1.setEspecie("Cachorro");
+        Pet pet2 = new Pet();
+        pet2.setEspecie("Gato");
+
+        when(usuarioLogadoService.getTutorAutenticado()).thenReturn(tutorLogado);
+        when(petRepository.findByTutorId(1L)).thenReturn(Arrays.asList(pet1, pet2));
+
+        // Act
+        List<Pet> resultado = petService.listarPetsDoTutor("   ");
+
+        // Assert
+        assertEquals(2, resultado.size());
+        verify(petRepository, times(1)).findByTutorId(1L);
+        verify(petRepository, never()).findByTutorIdAndEspecie(anyLong(), anyString());
+    }
+
+    @Test
     void testListarPetsDoTutorComFiltro_ComFiltro() {
         // Arrange
         Pet pet1 = new Pet();

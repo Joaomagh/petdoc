@@ -203,6 +203,35 @@ class DashboardApiControllerUnitTest {
     }
 
     @Test
+    void getDashboard_deveFiltrarBuscaPorRaca() {
+        Tutor tutor = new Tutor();
+        tutor.setId(9L);
+        tutor.setNome("Bianca");
+
+        Pet pet = new Pet();
+        pet.setId(4L);
+        pet.setNome("Luna");
+        pet.setRaca("Siamês");
+
+        when(authentication.getName()).thenReturn("bianca@example.com");
+        when(tutorService.buscarTutorPorEmail("bianca@example.com")).thenReturn(tutor);
+        when(petService.contarPetsPorTutor(9L)).thenReturn(1L);
+        when(vacinaService.calcularResumoVacinalPorTutor(9L))
+                .thenReturn(new VacinaService.ResumoVacinal(0, 0, 0));
+        when(petService.listarPetsDoTutor(null)).thenReturn(List.of(pet));
+        when(vacinaService.listarVacinasPorPet(4L)).thenReturn(List.of());
+        when(vacinaService.calcularResumoVacinal(List.of()))
+                .thenReturn(new VacinaService.ResumoVacinal(0, 0, 0));
+
+        ResponseEntity<DashboardDTO> response = dashboardApiController.getDashboard(null, " siamês ", authentication);
+
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals(1, response.getBody().pets().size());
+        assertEquals("Luna", response.getBody().pets().get(0).nome());
+    }
+
+    @Test
     void getDashboard_deveRetornarInternalServerError() {
         when(authentication.getName()).thenThrow(new RuntimeException("DB error"));
         ResponseEntity<DashboardDTO> response = dashboardApiController.getDashboard(null, null, authentication);
