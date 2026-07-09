@@ -49,17 +49,20 @@ public class PetApiController {
     @GetMapping("/{id}")
     public ResponseEntity<PetDetalhesDTO> getPetById(@PathVariable Long id) {
         try {
-            Pet pet = petService.buscarPetPorId(id);
-            List<Vacina> vacinas = vacinaService.listarVacinasPorPet(id);
-            Tutor tutor = usuarioLogadoService.getTutorAutenticado();
-            List<VacinaInfoDTO> vacinasDTO = vacinaService.montarVacinasInfo(vacinas);
-            List<VacinaGrupoDTO> vacinaGroups = vacinaService.montarGruposHistorico(vacinasDTO);
-
-            PetDetalhesDTO dto = PetDetalhesDTO.fromPet(pet, vacinasDTO, vacinaGroups, tutor.getNome());
-            return ResponseEntity.ok(dto);
+            return ResponseEntity.ok(montarDetalhesPet(id));
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    private PetDetalhesDTO montarDetalhesPet(Long petId) {
+        Pet pet = petService.buscarPetPorId(petId);
+        List<Vacina> vacinas = vacinaService.listarVacinasPorPet(petId);
+        Tutor tutor = usuarioLogadoService.getTutorAutenticado();
+        List<VacinaInfoDTO> vacinasDTO = vacinaService.montarVacinasInfo(vacinas);
+        List<VacinaGrupoDTO> vacinaGroups = vacinaService.montarGruposHistorico(vacinasDTO);
+
+        return PetDetalhesDTO.fromPet(pet, vacinasDTO, vacinaGroups, tutor.getNome());
     }
 
     /**
