@@ -43,41 +43,9 @@ public class DashboardApiController {
             Authentication authentication
     ) {
         try {
-            Tutor tutor = tutorService.buscarTutorPorEmail(authentication.getName());
-            Long tutorId = tutor.getId();
-            long totalPets = petService.contarPetsPorTutor(tutorId);
-            VacinaService.ResumoVacinal resumoDoTutor = vacinaService.calcularResumoVacinalPorTutor(tutorId);
-
-            List<Pet> pets = petService.listarPetsDoTutor(especie);
-
-            if (busca != null && !busca.trim().isEmpty()) {
-                String buscaLower = busca.toLowerCase().trim();
-                pets = pets.stream()
-                        .filter(pet -> pet.getNome().toLowerCase().contains(buscaLower) ||
-                                (pet.getRaca() != null && pet.getRaca().toLowerCase().contains(buscaLower)))
-                        .collect(Collectors.toList());
-            }
-
-            List<PetDTO> petDTOs = pets.stream()
-                    .map(pet -> {
-                        List<Vacina> vacinas = vacinaService.listarVacinasPorPet(pet.getId());
-                        VacinaService.ResumoVacinal resumoDoPet = vacinaService.calcularResumoVacinal(vacinas);
-                        return PetDTO.fromEntityWithVaccineStats(
-                                pet,
-                                resumoDoPet.totalAplicadas(),
-                                resumoDoPet.vacinasVencidas(),
-                                resumoDoPet.vacinasProximas()
-                        );
-                    })
-                    .collect(Collectors.toList());
-
-            DashboardDTO.KPIsDTO kpis = new DashboardDTO.KPIsDTO(
-                    (int) totalPets,
-                    resumoDoTutor.totalAplicadas(),
-                    resumoDoTutor.vacinasVencidas(),
-                    resumoDoTutor.vacinasProximas()
-            );
-
+            Tutor tutor = buscarTutorAutenticado(authentication);
+            List<PetDTO> petDTOs = montarPetsDashboard(especie, busca);
+            DashboardDTO.KPIsDTO kpis = montarKpis(tutor.getId());
             DashboardDTO dashboard = new DashboardDTO(petDTOs, kpis, tutor.getNome());
 
             return ResponseEntity.ok(dashboard);
@@ -87,6 +55,53 @@ public class DashboardApiController {
         }
     }
 
+    private Tutor buscarTutorAutenticado(Authentication authentication) {
+        return tutorService.buscarTutorPorEmail(authentication.getName());
+    }
+
+    private List<PetDTO> montarPetsDashboard(String especie, String busca) {
+        List<Pet> pets = petService.listarPetsDoTutor(especie);
+        return aplicarFiltroBusca(pets, busca).stream()
+                .map(this::montarPetComResumoVacinal)
+                .collect(Collectors.toList());
+    }
+
+    private List<Pet> aplicarFiltroBusca(List<Pet> pets, String busca) {
+        if (busca == null || busca.trim().isEmpty()) {
+            return pets;
+        }
+
+        String buscaLower = busca.toLowerCase().trim();
+        return pets.stream()
+                .filter(pet -> pet.getNome().toLowerCase().contains(buscaLower) ||
+                        (pet.getRaca() != null && pet.getRaca().toLowerCase().contains(buscaLower)))
+                .collect(Collectors.toList());
+    }
+
+    private PetDTO montarPetComResumoVacinal(Pet pet) {
+        List<Vacina> vacinas = vacinaService.listarVacinasPorPet(pet.getId());
+        VacinaService.ResumoVacinal resumoDoPet = vacinaService.calcularResumoVacinal(vacinas);
+
+        return PetDTO.fromEntityWithVaccineStats(
+                pet,
+                resumoDoPet.totalAplicadas(),
+                resumoDoPet.vacinasVencidas(),
+                resumoDoPet.vacinasProximas()
+        );
+    }
+
+    private DashboardDTO.KPIsDTO montarKpis(Long tutorId) {
+        long totalPets = petService.contarPetsPorTutor(tutorId);
+        VacinaService.ResumoVacinal resumoDoTutor = vacinaService.calcularResumoVacinalPorTutor(tutorId);
+
+        return new DashboardDTO.KPIsDTO(
+                (int) totalPets,
+                resumoDoTutor.totalAplicadas(),
+                resumoDoTutor.vacinasVencidas(),
+                resumoDoTutor.vacinasProximas()
+        );
+    }
+
     @PostMapping("/pets")
     public ResponseEntity<PetResponseDTO> criarPet(
             @Valid @RequestBody PetCadastroRequestDTO petDTO,
@@ -94,14 +109,7 @@ public class DashboardApiController {
     ) {
         try {
             Tutor tutor = tutorService.buscarTutorPorEmail(authentication.getName());
-
-            Pet pet = new Pet();
-            pet.setNome(petDTO.nome());
-            pet.setEspecie(petDTO.especie());
-            pet.setRaca(petDTO.raca());
-            pet.setDataNascimento(petDTO.dataNascimento());
-            pet.setTutor(tutor);
-
+            Pet pet = criarPetParaTutor(petDTO, tutor);
             Pet petSalvo = petService.salvarPet(pet);
 
             return ResponseEntity.status(HttpStatus.CREATED)
@@ -125,12 +133,7 @@ public class DashboardApiController {
     ) {
         try {
             Pet pet = petService.buscarPetPorId(id);
-
-            pet.setNome(petDTO.nome());
-            pet.setEspecie(petDTO.especie());
-            pet.setRaca(petDTO.raca());
-            pet.setDataNascimento(petDTO.dataNascimento());
-
+            aplicarDadosPet(pet, petDTO);
             Pet petAtualizado = petService.salvarPet(pet);
 
             return ResponseEntity.ok(PetResponseDTO.sucesso("Pet atualizado com sucesso!", PetDTO.fromEntity(petAtualizado)));
@@ -145,6 +148,20 @@ public class DashboardApiController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(PetResponseDTO.erro("Erro ao atualizar pet: " + e.getMessage()));
         }
+    }
+
+    private Pet criarPetParaTutor(PetCadastroRequestDTO petDTO, Tutor tutor) {
+        Pet pet = new Pet();
+        aplicarDadosPet(pet, petDTO);
+        pet.setTutor(tutor);
+        return pet;
+    }
+
+    private void aplicarDadosPet(Pet pet, PetCadastroRequestDTO petDTO) {
+        pet.setNome(petDTO.nome());
+        pet.setEspecie(petDTO.especie());
+        pet.setRaca(petDTO.raca());
+        pet.setDataNascimento(petDTO.dataNascimento());
     }
 
     /**
