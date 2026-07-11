@@ -22,6 +22,9 @@ import java.util.List;
 @Service
 public class CarteiraDigitalService {
 
+    private static final String TEMPLATE_CARTEIRA_DIGITAL = "carteira/carteira-digital";
+    private static final String LOGO_PETDOC = "static/images/petdoc-logo_compressed2.png";
+
     private final TemplateEngine templateEngine;
 
     public CarteiraDigitalService(TemplateEngine templateEngine) {
@@ -29,18 +32,22 @@ public class CarteiraDigitalService {
     }
 
     public byte[] gerarCarteiraPDF(Pet pet, List<Vacina> vacinas, String tutorNome) {
+        CarteiraDigitalDTO carteira = CarteiraDigitalDTO.fromPet(pet, vacinas, tutorNome);
+        Context contexto = montarContextoCarteira(carteira);
+        String html = renderizarCarteira(contexto);
 
-        CarteiraDigitalDTO dto = CarteiraDigitalDTO.fromPet(pet, vacinas, tutorNome);
+        return converterHtmlParaPdf(html);
+    }
 
-        String logoBase64 = carregarImagemBase64("static/images/petdoc-logo_compressed2.png");
+    private Context montarContextoCarteira(CarteiraDigitalDTO carteira) {
+        Context contexto = new Context();
+        contexto.setVariable("carteira", carteira);
+        contexto.setVariable("logoPetDoc", carregarImagemBase64(LOGO_PETDOC));
+        return contexto;
+    }
 
-        Context context = new Context();
-        context.setVariable("carteira", dto);
-        context.setVariable("logoPetDoc", logoBase64);
-
-        String html = templateEngine.process("carteira/carteira-digital", context);
-
-        return convertHtmlToPdf(html);
+    private String renderizarCarteira(Context contexto) {
+        return templateEngine.process(TEMPLATE_CARTEIRA_DIGITAL, contexto);
     }
 
     /**
@@ -60,7 +67,7 @@ public class CarteiraDigitalService {
         return "";
     }
 
-    private byte[] convertHtmlToPdf(String html) {
+    private byte[] converterHtmlParaPdf(String html) {
         try (ByteArrayOutputStream os = new ByteArrayOutputStream()) {
             PdfRendererBuilder builder = new PdfRendererBuilder();
 
