@@ -365,6 +365,24 @@ class VacinaServiceTest {
     }
 
     @Test
+    void testAtualizarVacina_SemModeloESemNomeCustomizado_DeveLancarExcecaoENaoSalvar() {
+        when(usuarioLogadoService.getTutorAutenticado()).thenReturn(tutorLogado);
+        when(vacinaRepository.findById(1L)).thenReturn(Optional.of(vacinaDoTutorLogado));
+
+        assertThrows(IllegalArgumentException.class, () -> vacinaService.atualizarVacina(
+                1L,
+                null,
+                " ",
+                LocalDate.now(),
+                LocalDate.now().plusMonths(1),
+                "LOTE-INVALIDO"
+        ));
+
+        verify(vacinaModeloService, never()).buscarPorId(anyLong());
+        verify(vacinaRepository, never()).save(any(Vacina.class));
+    }
+
+    @Test
     void testListarVacinasPorPet() {
         // Arrange
         Vacina v1 = new Vacina();
