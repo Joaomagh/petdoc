@@ -80,16 +80,8 @@ public class VacinaService {
         vacina.setPet(pet);
         vacina.setDataAplicacao(dataAplicacao);
         vacina.setDataReforco(dataReforco);
-        vacina.setLote(lote == null || lote.trim().isEmpty() ? "Não Informado" : lote);
-
-        if (vacinaModeloId != null) {
-            VacinaModelo modelo = vacinaModeloService.buscarPorId(vacinaModeloId);
-            vacina.setVacinaModelo(modelo);
-        } else if (nomeCustomizado != null && !nomeCustomizado.trim().isEmpty()) {
-            vacina.setNomeCustomizado(nomeCustomizado);
-        } else {
-            throw new IllegalArgumentException("É necessário selecionar uma vacina do catálogo ou informar um nome customizado");
-        }
+        vacina.setLote(normalizarLote(lote));
+        aplicarIdentificacaoVacina(vacina, vacinaModeloId, nomeCustomizado);
 
         return vacinaRepository.save(vacina);
     }
@@ -103,8 +95,13 @@ public class VacinaService {
 
         vacina.setDataAplicacao(dataAplicacao);
         vacina.setDataReforco(dataReforco);
-        vacina.setLote(lote == null || lote.trim().isEmpty() ? "Não Informado" : lote);
+        vacina.setLote(normalizarLote(lote));
+        aplicarIdentificacaoVacina(vacina, vacinaModeloId, nomeCustomizado);
 
+        return vacinaRepository.save(vacina);
+    }
+
+    private void aplicarIdentificacaoVacina(Vacina vacina, Long vacinaModeloId, String nomeCustomizado) {
         if (vacinaModeloId != null) {
             VacinaModelo modelo = vacinaModeloService.buscarPorId(vacinaModeloId);
             vacina.setVacinaModelo(modelo);
@@ -115,8 +112,10 @@ public class VacinaService {
         } else {
             throw new IllegalArgumentException("É necessário selecionar uma vacina do catálogo ou informar um nome customizado");
         }
+    }
 
-        return vacinaRepository.save(vacina);
+    private String normalizarLote(String lote) {
+        return lote == null || lote.trim().isEmpty() ? "Não Informado" : lote;
     }
 
     public List<Vacina> listarVacinasPorPet(Long petId) {
