@@ -308,6 +308,81 @@ class VacinaServiceTest {
     }
 
     @Test
+    void testAtualizarVacina_ComVacinaModelo_DeveLimparNomeCustomizado() {
+        VacinaModelo modelo = new VacinaModelo();
+        modelo.setId(10L);
+        modelo.setNome("V10");
+
+        vacinaDoTutorLogado.setNomeCustomizado("Vacina antiga");
+
+        when(usuarioLogadoService.getTutorAutenticado()).thenReturn(tutorLogado);
+        when(vacinaRepository.findById(1L)).thenReturn(Optional.of(vacinaDoTutorLogado));
+        when(vacinaModeloService.buscarPorId(10L)).thenReturn(modelo);
+        when(vacinaRepository.save(any(Vacina.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Vacina resultado = vacinaService.atualizarVacina(
+                1L,
+                10L,
+                null,
+                LocalDate.now(),
+                LocalDate.now().plusMonths(1),
+                "LOTE-MODELO"
+        );
+
+        assertEquals(modelo, resultado.getVacinaModelo());
+        assertNull(resultado.getNomeCustomizado());
+        assertEquals("LOTE-MODELO", resultado.getLote());
+        verify(vacinaModeloService, times(1)).buscarPorId(10L);
+        verify(vacinaRepository, times(1)).save(vacinaDoTutorLogado);
+    }
+
+    @Test
+    void testAtualizarVacina_ComNomeCustomizado_DeveLimparVacinaModelo() {
+        VacinaModelo modeloAntigo = new VacinaModelo();
+        modeloAntigo.setId(10L);
+        modeloAntigo.setNome("V10");
+
+        vacinaDoTutorLogado.setVacinaModelo(modeloAntigo);
+
+        when(usuarioLogadoService.getTutorAutenticado()).thenReturn(tutorLogado);
+        when(vacinaRepository.findById(1L)).thenReturn(Optional.of(vacinaDoTutorLogado));
+        when(vacinaRepository.save(any(Vacina.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Vacina resultado = vacinaService.atualizarVacina(
+                1L,
+                null,
+                "Vacina especial",
+                LocalDate.now(),
+                LocalDate.now().plusMonths(1),
+                null
+        );
+
+        assertNull(resultado.getVacinaModelo());
+        assertEquals("Vacina especial", resultado.getNomeCustomizado());
+        assertEquals("Não Informado", resultado.getLote());
+        verify(vacinaModeloService, never()).buscarPorId(anyLong());
+        verify(vacinaRepository, times(1)).save(vacinaDoTutorLogado);
+    }
+
+    @Test
+    void testAtualizarVacina_SemModeloESemNomeCustomizado_DeveLancarExcecaoENaoSalvar() {
+        when(usuarioLogadoService.getTutorAutenticado()).thenReturn(tutorLogado);
+        when(vacinaRepository.findById(1L)).thenReturn(Optional.of(vacinaDoTutorLogado));
+
+        assertThrows(IllegalArgumentException.class, () -> vacinaService.atualizarVacina(
+                1L,
+                null,
+                " ",
+                LocalDate.now(),
+                LocalDate.now().plusMonths(1),
+                "LOTE-INVALIDO"
+        ));
+
+        verify(vacinaModeloService, never()).buscarPorId(anyLong());
+        verify(vacinaRepository, never()).save(any(Vacina.class));
+    }
+
+    @Test
     void testListarVacinasPorPet() {
         // Arrange
         Vacina v1 = new Vacina();
