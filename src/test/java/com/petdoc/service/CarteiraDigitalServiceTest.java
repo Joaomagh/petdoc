@@ -1,5 +1,6 @@
 package com.petdoc.service;
 
+import com.petdoc.dto.api.pet.CarteiraDigitalDTO;
 import com.petdoc.dto.api.pet.VacinaCarteiraDTO;
 import com.petdoc.model.Pet;
 import com.petdoc.model.Tutor;
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.thymeleaf.TemplateEngine;
@@ -160,6 +162,24 @@ class CarteiraDigitalServiceTest {
         assertNotNull(pdf);
         assertTrue(pdf.length > 0);
         verify(templateEngine, times(1)).process(eq("carteira/carteira-digital"), any(Context.class));
+    }
+
+    @Test
+    void devePrepararContextoComDadosDaCarteiraELogo() {
+        when(templateEngine.process(eq("carteira/carteira-digital"), any(Context.class)))
+                .thenReturn("<html><body>PDF Content</body></html>");
+
+        carteiraDigitalService.gerarCarteiraPDF(pet, List.of(vacinaEmDia), tutor.getNome());
+
+        ArgumentCaptor<Context> contextoCaptor = ArgumentCaptor.forClass(Context.class);
+        verify(templateEngine).process(eq("carteira/carteira-digital"), contextoCaptor.capture());
+
+        Context contexto = contextoCaptor.getValue();
+        CarteiraDigitalDTO carteira = (CarteiraDigitalDTO) contexto.getVariable("carteira");
+
+        assertEquals(pet.getNome(), carteira.nomePet());
+        assertEquals(tutor.getNome(), carteira.nomeTutor());
+        assertTrue(((String) contexto.getVariable("logoPetDoc")).startsWith("data:image/png;base64,"));
     }
 
     @Test
