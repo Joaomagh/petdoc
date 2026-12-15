@@ -1,0 +1,43 @@
+name: Deploy (Oracle Cloud)
+
+# Roda depois que o CI passa na main, ou manualmente pela aba Actions.
+# Só executa quando a variável do repositório DEPLOY_ENABLED = true
+# (Settings → Secrets and variables → Actions → Variables).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    steps:
+      - name: Atualizar e reiniciar containers na VM via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.OCI_HOST }}
+          username: ${{ secrets.OCI_USER }}
+          key: ${{ secrets.OCI_SSH_KEY }}
+          command_timeout: 30m
+          script: bash ~/petdoc/deploy/deploy.sh
+
+      - name: Verificar se o app respondeu
+        if: ${{ vars.APP_URL != '' }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "${{ vars.APP_URL }}/actuator/health" | grep -q UP; then echo "App no ar"; exit 0; fi
+            sleep 10
+          done
+          echo "App não respondeu a tempo"; exit 1
