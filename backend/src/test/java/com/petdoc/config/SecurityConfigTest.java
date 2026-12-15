@@ -17,7 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -64,22 +66,21 @@ class SecurityConfigTest {
         // Páginas de login e cadastro devem ser públicas
         mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
-                .andExpect(forwardedUrl("/index.html"));
+                .andExpect(content().string(containsString("petdoc-spa-test")));
 
         mockMvc.perform(get("/cadastro"))
                 .andExpect(status().isOk())
-                .andExpect(forwardedUrl("/index.html"));
+                .andExpect(content().string(containsString("petdoc-spa-test")));
     }
 
     @Test
     @WithAnonymousUser
     void testEndpointsPublicos_ApiAuth() throws Exception {
-        // Endpoints de API de autenticação devem ser acessíveis (embora retornem 401 quando não autenticado)
-        // O importante é que /api/auth/** está em permitAll()
-        // O endpoint /api/auth/status retorna 401 ou 200 dependendo do estado de autenticação
-        // Mas está configurado como público (permitAll), então não deve redirecionar
+        // /api/auth/** está em permitAll(): a requisição chega ao controller, que responde
+        // 401 com corpo JSON (o entry point do Spring Security devolveria 401 sem corpo).
         mockMvc.perform(get("/api/auth/status"))
-                .andExpect(status().isOk()); // Retorna 200 com anonymous user (foi testado em AuthApiControllerTest)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
     }
 
     @Test
@@ -101,7 +102,7 @@ class SecurityConfigTest {
         // Rota do SPA: o HTML é público, quem protege a tela é o guard do Angular + a API (401)
         mockMvc.perform(get("/dashboard"))
                 .andExpect(status().isOk())
-                .andExpect(forwardedUrl("/index.html"));
+                .andExpect(content().string(containsString("petdoc-spa-test")));
     }
 
     @Test
@@ -138,7 +139,7 @@ class SecurityConfigTest {
         // ROLE_USER deve acessar dashboard
         mockMvc.perform(get("/dashboard"))
                 .andExpect(status().isOk())
-                .andExpect(forwardedUrl("/index.html"));
+                .andExpect(content().string(containsString("petdoc-spa-test")));
     }
 
     @Test
@@ -201,7 +202,7 @@ class SecurityConfigTest {
         // Na config atual, ADMIN não tem acesso direto ao dashboard
         mockMvc.perform(get("/pets/1"))
                 .andExpect(status().isOk())
-                .andExpect(forwardedUrl("/index.html"));
+                .andExpect(content().string(containsString("petdoc-spa-test")));
     }
 
     @Test
@@ -222,7 +223,7 @@ class SecurityConfigTest {
         // Usuário com ambas as roles deve acessar dashboard
         mockMvc.perform(get("/dashboard"))
                 .andExpect(status().isOk())
-                .andExpect(forwardedUrl("/index.html"));
+                .andExpect(content().string(containsString("petdoc-spa-test")));
     }
 
     @Test
@@ -278,5 +279,20 @@ class SecurityConfigTest {
     void testHealthcheck_Publico() throws Exception {
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void testArquivoInexistente_Retorna404EmVezDoIndex() throws Exception {
+        mockMvc.perform(get("/assets/nao-existe.js"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void testArquivoEstaticoEmSubpasta_EhServido() throws Exception {
+        mockMvc.perform(get("/images/petdoc-logo_compressed2.png"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"));
     }
 }

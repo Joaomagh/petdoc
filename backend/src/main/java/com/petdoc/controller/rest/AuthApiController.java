@@ -136,9 +136,8 @@ public class AuthApiController {
 
         if (authentication != null
                 && authentication.isAuthenticated()
-                && !"anonymousUser".equals(authentication.getPrincipal())) {
+                && authentication.getPrincipal() instanceof Tutor tutor) {
 
-            Tutor tutor = (Tutor) authentication.getPrincipal();
             LoginResponseDTO.DadosUsuarioDTO dadosUsuario =
                     new LoginResponseDTO.DadosUsuarioDTO(tutor.getNome(), tutor.getEmail());
 
