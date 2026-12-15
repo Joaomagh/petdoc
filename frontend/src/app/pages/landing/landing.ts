@@ -16,11 +16,12 @@ import {
 import { AuthService } from '../../core/auth.service';
 import { Brand } from '../../layout/brand';
 import { GithubIcon } from '../../layout/github-icon';
+import { DemoButton } from '../../shared/demo-button';
 
 @Component({
   selector: 'app-landing',
   imports: [
-    RouterLink, Brand, GithubIcon,
+    RouterLink, Brand, GithubIcon, DemoButton,
     LucideArrowRight, LucideBellRing, LucideCalendarClock, LucideCat, LucideCircleCheck, LucideDog,
     LucideFileDown, LucideLayers, LucideShieldCheck, LucideSyringe, LucideTriangleExclamationPoint,
   ],

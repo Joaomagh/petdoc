@@ -50,6 +50,11 @@ function senhasIguais(grupo: AbstractControl): ValidationErrors | null {
         <!-- Senha -->
         <section class="card p-6">
           <h2 class="flex items-center gap-2 text-lg font-bold"><svg lucideKeyRound [size]="20" class="text-brand-600"></svg> Alterar senha</h2>
+          @if (auth.ehDemo()) {
+            <p class="mt-3 rounded-xl bg-sun-100/70 p-3.5 text-sm text-amber-900 ring-1 ring-sun-300/60">
+              Contas de demonstração não têm senha: o acesso é só por esta sessão. Crie sua conta para definir uma senha.
+            </p>
+          } @else {
           <p class="mt-1 text-sm text-muted">Recomendamos uma senha longa e que você não use em outros sites.</p>
           <form [formGroup]="senha" (ngSubmit)="alterarSenha()" novalidate class="mt-6 space-y-5">
             @for (campo of camposSenha; track campo.nome) {
@@ -70,6 +75,7 @@ function senhasIguais(grupo: AbstractControl): ValidationErrors | null {
               @if (salvandoSenha()) { <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg> Alterando... } @else { <svg lucideKeyRound [size]="18"></svg> Alterar senha }
             </button>
           </form>
+          }
         </section>
       </div>
     </div>

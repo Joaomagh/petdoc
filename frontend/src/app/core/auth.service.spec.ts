@@ -42,4 +42,25 @@ describe('AuthService', () => {
     expect(resultado).toBe(false);
     expect(auth.logado()).toBe(false);
   });
+
+  it('entra como visitante e marca a sessão como demo', () => {
+    auth.entrarComoDemo().subscribe();
+    const req = http.expectOne('/api/auth/demo');
+    expect(req.request.method).toBe('POST');
+    req.flush({
+      sucesso: true,
+      mensagem: 'ok',
+      redirectUrl: '/dashboard',
+      usuario: { nome: 'Visitante', email: 'visitante-1a2b3c4d@demo.petdoc.invalid', demo: true },
+    });
+
+    expect(auth.logado()).toBe(true);
+    expect(auth.ehDemo()).toBe(true);
+  });
+
+  it('não marca como demo uma conta comum', () => {
+    auth.login('ana@email.com', 'segredo123').subscribe();
+    http.expectOne('/api/auth/login').flush({ usuario: { nome: 'Ana', email: 'ana@email.com', demo: false } });
+    expect(auth.ehDemo()).toBe(false);
+  });
 });
