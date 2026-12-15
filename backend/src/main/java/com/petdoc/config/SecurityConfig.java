@@ -5,6 +5,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -33,68 +37,48 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-
+                // A API é consumida pelo SPA Angular servido na mesma origem (cookie de sessão SameSite=Lax)
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .ignoringRequestMatchers("/api/**")
                         .ignoringRequestMatchers(new AntPathRequestMatcher("/logout"))
                 )
 
-                // Habilita CORS para permitir requisições do frontend Vue.js
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
                 .authorizeHttpRequests(authorize -> authorize
-                        // == Recursos Públicos (Estáticos) ==
-                        .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
-
-                        // == Páginas Públicas ==
-                        .requestMatchers("/login", "/cadastro").permitAll()
-
                         // == API REST - Endpoints Públicos ==
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/version").permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
 
                         // == API REST - Endpoints Protegidos (ROLE_USER) ==
                         .requestMatchers("/api/dashboard/**").hasRole("USER")
                         .requestMatchers("/api/racas/**").hasRole("USER")
                         .requestMatchers("/api/pets/**").hasRole("USER")
                         .requestMatchers("/api/perfil/**").hasRole("USER")
+                        .requestMatchers("/api/**").authenticated()
 
                         // == Swagger UI - Apenas ADMIN ==
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").hasRole("ADMIN")
 
-                        // == Páginas Web (Thymeleaf) - Protegidas ==
-                        .requestMatchers("/dashboard", "/pets/**", "/vacinas/**", "/perfil/**", "/ajuda").hasRole("USER")
-
-                        // Qualquer outra requisição requer autenticação
-                        .anyRequest().authenticated()
+                        // == Frontend Angular (arquivos estáticos + rotas do SPA) ==
+                        // A proteção das telas é feita pelos guards do Angular; os dados vêm da API protegida acima.
+                        .anyRequest().permitAll()
                 )
 
-                // Configuração de login via formulário (para páginas Thymeleaf)
-                .formLogin(form -> form
-                        .loginPage("/login")
-                        .defaultSuccessUrl("/dashboard", true)
-                        .permitAll()
-                )
-
-                // Tratamento de exceções - redireciona não autenticados para login
+                // Não autenticado: API responde 401 (o Angular redireciona para /login)
                 .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            String requestURI = request.getRequestURI();
-                            // Se for uma requisição de API, retorna 401
-                            if (requestURI.startsWith("/api/")) {
-                                response.sendError(401, "Não autenticado");
-                            } else {
-                                // Se for uma página web, redireciona para login
-                                response.sendRedirect("/login");
-                            }
-                        })
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
                 )
 
-                // Configuração de logout
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
+
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutSuccessUrl("/login?logout")
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
+                        .deleteCookies("JSESSIONID")
                         .permitAll()
                 );
 
@@ -102,7 +86,7 @@ public class SecurityConfig {
     }
 
     /**
-     * Configuração de CORS para permitir requisições do frontend Vue.js
+     * Configuração de CORS para permitir requisições do frontend Angular
      * Permite métodos HTTP padrão e credenciais (cookies de sessão)
      */
     @Bean

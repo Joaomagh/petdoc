@@ -4,7 +4,7 @@ import com.petdoc.model.Vacina;
 import com.petdoc.repository.VacinaRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
@@ -20,34 +20,29 @@ public class LembreteService {
     private final VacinaRepository vacinaRepository;
     private final EmailService emailService;
 
+    @Value("${petdoc.lembretes.dias-antecedencia:15,7,1,0}")
+    private List<Integer> diasAntecedencia = List.of(15, 7, 1, 0);
+
+    @Value("${petdoc.app-url:http://localhost:8080}")
+    private String appUrl = "http://localhost:8080";
+
     public LembreteService(VacinaRepository vacinaRepository, EmailService emailService) {
         this.vacinaRepository = vacinaRepository;
         this.emailService = emailService;
     }
 
     /**
-     * PARA PRODUÇÃO:
-     * roda 8:00 AM
+     * Verificação agendada de reforços. Roda no horário de {@code petdoc.lembretes.cron}
+     * (padrão: todo dia às 8h) e avisa com a antecedência configurada em
+     * {@code petdoc.lembretes.dias-antecedencia} (padrão: 15, 7, 1 e 0 dias).
      */
-    @Scheduled(cron = "0 0 8 * * ?")
-    @Profile("prod")
-    public void verificarLembretesProducao() {
-        log.info("[PERFIL PROD] Iniciando verificação diária de lembretes...");
-        executarVerificacao(15);
-        executarVerificacao(7);
-        executarVerificacao(1);
-        log.info("[PERFIL PROD] Verificação diária concluída.");
-    }
-
-    /**
-     * PARA TESTE / DESENVOLVIMENTO:
-     * Roda a cada 30 min.
-     */
-    @Scheduled(fixedRate = 1800000)
-    @Profile("dev")
-    public void verificarLembretesDesenvolvimento() {
-        log.info("[PERFIL DEV] Verificando lembretes (a cada 1 minuto)...");
-        executarVerificacao(0);
+    @Scheduled(cron = "${petdoc.lembretes.cron:0 0 8 * * *}")
+    public void verificarLembretes() {
+        log.info("Iniciando verificação de lembretes de reforço...");
+        for (Integer dias : diasAntecedencia) {
+            executarVerificacao(dias);
+        }
+        log.info("Verificação de lembretes concluída.");
     }
 
     /**
@@ -92,7 +87,7 @@ public class LembreteService {
         context.setVariable("nomeVacina", nomeVacina);
         context.setVariable("tipoAviso", tipoAviso.toLowerCase());
         context.setVariable("dataReforcoFormatada", dataFormatada);
-        context.setVariable("dashboardUrl", "http://localhost:8080/dashboard");
+        context.setVariable("dashboardUrl", appUrl + "/dashboard");
         // A logoUrl não será mais usada via contexto, vamos fixar o CID diretamente no html
 
         String assunto = String.format("Lembrete de Reforço PetDoc: %s (%s)", nomePet, nomeVacina);

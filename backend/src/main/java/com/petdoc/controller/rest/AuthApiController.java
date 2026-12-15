@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 
 /**
  * Controller REST para autenticacao via API.
- * Suporta o frontend Vue.js moderno.
+ * Suporta o frontend Angular.
  */
 @RestController
 @RequestMapping("/api/auth")

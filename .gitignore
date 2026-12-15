@@ -1,43 +1,34 @@
-# Arquivos de Configuração e Segredos
+# Segredos e configuração local
 .env
-src/main/resources/application-dev.properties
-src/main/resources/application-prod.properties
+.env.*
+!.env.example
+!.env.production.example
+*.local.properties
 
-# Anotacoes locais de planejamento/progresso
-docs/progresso-mes-1.md
-
-# Arquivos de Build e Log do Maven
-/target/
+# Backend (Maven)
+backend/target/
 *.log
+hs_err_pid*
 
-# --- ARQUIVOS DE IDE E FERRAMENTAS ---
+# Frontend (Angular)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
 
-### IntelliJ IDEA ###
-**/.idea/
-*.iws
+# IDEs
+.idea/
 *.iml
+*.iws
 *.ipr
-
-### VS Code ###
-**/.vscode/
-
-### Eclipse/STS ###
-.apt_generated
+.vscode/*
+!.vscode/extensions.json
 .classpath
 .factorypath
 .project
-.settings
-.springBeans
-.sts4-cache
+.settings/
+.sts4-cache/
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-
-# Arquivos de Sistema Operacional
+# Sistema operacional
 .DS_Store
 Thumbs.db

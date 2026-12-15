@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Controller REST para o Dashboard modernizado com Vue.js
+ * Controller REST para o Dashboard consumido pelo frontend Angular
  */
 @RestController
 @RequestMapping("/api/dashboard")

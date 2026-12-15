@@ -11,7 +11,7 @@ import java.time.LocalDate;
  * Este DTO era usado para receber dados de formulários HTML tradicionais
  * processados pelos controllers web (@Controller) com Thymeleaf.
  * 
- * Na arquitetura moderna (Vue.js + API REST), os pets são criados/atualizados via:
+ * Na arquitetura moderna (Angular + API REST), os pets são criados/atualizados via:
  * - POST/PUT /api/dashboard/pets usando PetCadastroRequestDTO
  * 
  * IMPORTANTE: Este DTO ainda é usado transitoriamente no AuthApiController.registro()

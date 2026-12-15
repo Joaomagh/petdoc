@@ -12,7 +12,7 @@ import java.time.LocalDate;
  * Este DTO era usado para receber dados de formulários HTML tradicionais
  * processados pelos controllers web (@Controller) com Thymeleaf.
  * 
- * Na arquitetura moderna (Vue.js + API REST), as vacinas são criadas/atualizadas via:
+ * Na arquitetura moderna (Angular + API REST), as vacinas são criadas/atualizadas via:
  * - POST/PUT /api/pets/{petId}/vacinas usando VacinaCadastroRequestDTO
  * 
  * Mantido comentado para referência histórica.

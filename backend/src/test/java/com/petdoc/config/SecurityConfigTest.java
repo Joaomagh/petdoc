@@ -16,6 +16,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -52,8 +54,8 @@ class SecurityConfigTest {
         // Recursos estáticos devem ser acessíveis anonimamente
         // Nota: se o arquivo existe, retorna 200; se não existe, retorna 404
         // Ambos são válidos - o importante é que não redirecione para login
-        mockMvc.perform(get("/css/style.css"))
-                .andExpect(status().isOk()); // 200 OK - arquivo existe ou Spring retorna OK
+        mockMvc.perform(get("/images/petdoc-logo_compressed2.png"))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -61,10 +63,12 @@ class SecurityConfigTest {
     void testEndpointsPublicos_PaginasAuth() throws Exception {
         // Páginas de login e cadastro devem ser públicas
         mockMvc.perform(get("/login"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
 
         mockMvc.perform(get("/cadastro"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
     }
 
     @Test
@@ -94,8 +98,10 @@ class SecurityConfigTest {
     @WithAnonymousUser
     void testEndpointsProtegidos_Dashboard_SemAutenticacao() throws Exception {
         // Dashboard deve redirecionar para login quando não autenticado
+        // Rota do SPA: o HTML é público, quem protege a tela é o guard do Angular + a API (401)
         mockMvc.perform(get("/dashboard"))
-                .andExpect(status().is3xxRedirection()); // Redirect para /login
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
     }
 
     @Test
@@ -131,7 +137,8 @@ class SecurityConfigTest {
     void testAcessoComRoleUser_Dashboard() throws Exception {
         // ROLE_USER deve acessar dashboard
         mockMvc.perform(get("/dashboard"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
     }
 
     @Test
@@ -192,8 +199,9 @@ class SecurityConfigTest {
     void testAcessoComRoleAdmin_Dashboard() throws Exception {
         // ROLE_ADMIN também deve acessar dashboard (mesmo sem ser USER)
         // Na config atual, ADMIN não tem acesso direto ao dashboard
-        mockMvc.perform(get("/dashboard"))
-                .andExpect(status().isForbidden()); // 403 - ADMIN não tem ROLE_USER
+        mockMvc.perform(get("/pets/1"))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
     }
 
     @Test
@@ -213,7 +221,8 @@ class SecurityConfigTest {
     void testAcessoComAmbasRoles_Dashboard() throws Exception {
         // Usuário com ambas as roles deve acessar dashboard
         mockMvc.perform(get("/dashboard"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
     }
 
     @Test
@@ -242,7 +251,32 @@ class SecurityConfigTest {
     @WithAnonymousUser
     void testLogout_SemAutenticacao() throws Exception {
         // Logout deve ser permitido mesmo sem autenticação
-        mockMvc.perform(get("/logout"))
-                .andExpect(status().is3xxRedirection()); // Redirect para /login?logout
+        mockMvc.perform(post("/logout"))
+                .andExpect(status().isNoContent()); // SPA recebe 204 e navega para /login
+    }
+
+    // ===========================================
+    // Comportamento para o SPA Angular
+    // ===========================================
+
+    @Test
+    @WithAnonymousUser
+    void testApiDesconhecida_SemAutenticacao_Retorna401() throws Exception {
+        mockMvc.perform(get("/api/qualquer-coisa"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void testLogout_RetornaNoContent() throws Exception {
+        mockMvc.perform(post("/logout"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void testHealthcheck_Publico() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk());
     }
 }

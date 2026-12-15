@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
  * Este DTO era usado para receber dados de formulários HTML tradicionais
  * processados pelos controllers web (@Controller) com Thymeleaf.
  * 
- * USO ATUAL: Arquitetura Moderna (Vue.js + API REST)
+ * USO ATUAL: Arquitetura Moderna (Angular + API REST)
  * Este DTO ainda é usado pelo AuthApiController.registro() que recebe RegistroRequestDTO
  * e converte para TutorCadastroDTO antes de chamar TutorService.cadastrar().
  * 

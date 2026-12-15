@@ -9,10 +9,10 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.petdoc</groupId>
-    <artifactId>petdoc-app</artifactId>
+    <artifactId>petdoc</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>petdoc-app</name>
-    <description>petdoc-app</description>
+    <name>petdoc</name>
+    <description>PetDoc - carteira de vacinação digital para pets</description>
     <url/>
     <licenses>
         <license/>
@@ -92,8 +92,8 @@
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.thymeleaf.extras</groupId>
-            <artifactId>thymeleaf-extras-springsecurity6</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>
@@ -117,6 +117,7 @@
     </dependencies>
 
     <build>
+        <finalName>petdoc</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
