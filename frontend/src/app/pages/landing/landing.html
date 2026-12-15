@@ -1,0 +1,171 @@
+<div class="relative overflow-hidden bg-white">
+  <!-- Fundo decorativo -->
+  <div class="pointer-events-none absolute inset-x-0 top-0 h-[720px] bg-[radial-gradient(60%_60%_at_70%_10%,var(--color-brand-100),transparent_70%)]"></div>
+  <div class="pointer-events-none absolute -top-24 -left-24 size-96 rounded-full bg-sun-100/70 blur-3xl"></div>
+
+  <!-- Navegação -->
+  <header class="relative z-10 mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <app-brand />
+    <nav class="flex items-center gap-2">
+      <a href="#recursos" class="btn-ghost hidden sm:inline-flex">Recursos</a>
+      <a href="#como-funciona" class="btn-ghost hidden sm:inline-flex">Como funciona</a>
+      @if (auth.logado()) {
+        <a routerLink="/dashboard" class="btn-primary">Ir para o painel <svg lucideArrowRight [size]="16"></svg></a>
+      } @else {
+        <a routerLink="/login" class="btn-ghost">Entrar</a>
+        <a routerLink="/cadastro" class="btn-primary hidden sm:inline-flex">Criar conta</a>
+      }
+    </nav>
+  </header>
+
+  <!-- Hero -->
+  <section class="relative z-10 mx-auto grid max-w-6xl items-center gap-14 px-4 pt-10 pb-24 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
+    <div class="animate-fade-up">
+      <span class="badge-success mb-6 py-1 pr-3 pl-1.5 text-[13px]">
+        <span class="rounded-full bg-brand-600 px-2 py-0.5 text-[11px] text-white">Grátis</span>
+        Carteira de vacinação digital
+      </span>
+      <h1 class="text-4xl leading-[1.08] font-extrabold tracking-tight text-balance text-ink sm:text-5xl lg:text-6xl">
+        A saúde do seu pet,
+        <span class="relative whitespace-nowrap text-brand-600">sempre em dia<svg class="absolute -bottom-2 left-0 w-full text-sun-400" viewBox="0 0 300 12" fill="none" preserveAspectRatio="none" aria-hidden="true"><path d="M2 9c60-6 180-8 296-3" stroke="currentColor" stroke-width="5" stroke-linecap="round" /></svg></span>.
+      </h1>
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-muted">
+        Registre vacinas, acompanhe reforços e receba lembretes por e-mail. Tudo o que estava na carteirinha de papel, agora organizado e na palma da mão.
+      </p>
+      <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+        @if (auth.logado()) {
+          <a routerLink="/dashboard" class="btn-primary px-6 py-3 text-base">Ir para o painel <svg lucideArrowRight [size]="18"></svg></a>
+        } @else {
+          <a routerLink="/cadastro" class="btn-primary px-6 py-3 text-base">Começar agora <svg lucideArrowRight [size]="18"></svg></a>
+          <a routerLink="/login" class="btn-secondary px-6 py-3 text-base">Já tenho conta</a>
+        }
+      </div>
+      <ul class="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+        <li class="flex items-center gap-1.5"><svg lucideCircleCheck [size]="16" class="text-brand-600"></svg> Cães e gatos</li>
+        <li class="flex items-center gap-1.5"><svg lucideCircleCheck [size]="16" class="text-brand-600"></svg> Lembretes automáticos</li>
+        <li class="flex items-center gap-1.5"><svg lucideCircleCheck [size]="16" class="text-brand-600"></svg> PDF para o veterinário</li>
+      </ul>
+    </div>
+
+    <!-- Composição visual: foto + cards da interface -->
+    <div class="relative mx-auto w-full max-w-md lg:max-w-none">
+      <div class="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-lift ring-1 ring-slate-900/5 lg:ml-10">
+        <img src="assets/img/vet.webp" alt="Cachorro sendo examinado no veterinário" class="size-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-brand-950/50 via-transparent"></div>
+      </div>
+
+      <div class="animate-fade-up absolute -left-2 top-10 w-64 rounded-2xl bg-white/95 p-4 shadow-lift ring-1 ring-slate-900/5 backdrop-blur sm:-left-8 [animation-delay:150ms]">
+        <div class="flex items-center gap-3">
+          <span class="grid size-11 place-items-center rounded-xl bg-sun-100 text-amber-700"><svg lucideDog [size]="24"></svg></span>
+          <div>
+            <p class="font-bold">Thor</p>
+            <p class="text-xs text-muted">Golden Retriever · 3 anos</p>
+          </div>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-1.5">
+          <span class="badge-success"><svg lucideCircleCheck [size]="12"></svg> 6 vacinas</span>
+          <span class="badge-info"><svg lucideCalendarClock [size]="12"></svg> V10 em 12 dias</span>
+        </div>
+      </div>
+
+      <div class="animate-fade-up absolute -right-2 bottom-24 w-60 rounded-2xl bg-white/95 p-4 shadow-lift ring-1 ring-slate-900/5 backdrop-blur sm:-right-6 [animation-delay:300ms]">
+        <div class="flex items-center gap-3">
+          <span class="grid size-11 place-items-center rounded-xl bg-violet-50 text-violet-600"><svg lucideCat [size]="24"></svg></span>
+          <div>
+            <p class="font-bold">Mel</p>
+            <p class="text-xs text-muted">Siamês · 1 ano</p>
+          </div>
+        </div>
+        <p class="mt-3 flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">
+          <svg lucideTriangleExclamationPoint [size]="14"></svg> Antirrábica atrasada
+        </p>
+      </div>
+
+      <div class="animate-fade-up absolute bottom-6 left-6 flex items-center gap-3 rounded-2xl bg-white/95 py-3 pr-4 pl-3 shadow-lift ring-1 ring-slate-900/5 backdrop-blur lg:left-16 [animation-delay:450ms]">
+        <span class="grid size-9 place-items-center rounded-full bg-brand-600 text-white"><svg lucideBellRing [size]="18"></svg></span>
+        <p class="text-xs leading-snug"><span class="font-bold">Lembrete enviado</span><br /><span class="text-muted">Reforço da V10 em 7 dias</span></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Recursos -->
+<section id="recursos" class="scroll-mt-10 bg-canvas py-24">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="mx-auto max-w-2xl text-center">
+      <p class="text-sm font-bold tracking-wider text-brand-600 uppercase">Recursos</p>
+      <h2 class="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Tudo o que a carteirinha de papel não faz</h2>
+      <p class="mt-4 text-muted">Pensado para tutores que querem parar de procurar papel na gaveta antes de ir ao veterinário.</p>
+    </div>
+
+    <div class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      @for (recurso of recursos; track recurso.titulo) {
+        <article class="card group p-6 transition hover:-translate-y-1 hover:shadow-lift">
+          <span class="grid size-12 place-items-center rounded-xl bg-brand-50 text-brand-600 transition group-hover:bg-brand-600 group-hover:text-white">
+            @switch (recurso.icone) {
+              @case ('syringe') { <svg lucideSyringe [size]="22"></svg> }
+              @case ('bell') { <svg lucideBellRing [size]="22"></svg> }
+              @case ('file') { <svg lucideFileDown [size]="22"></svg> }
+              @case ('layers') { <svg lucideLayers [size]="22"></svg> }
+              @case ('calendar') { <svg lucideCalendarClock [size]="22"></svg> }
+              @default { <svg lucideShieldCheck [size]="22"></svg> }
+            }
+          </span>
+          <h3 class="mt-5 text-lg font-bold">{{ recurso.titulo }}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">{{ recurso.texto }}</p>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Como funciona -->
+<section id="como-funciona" class="scroll-mt-10 bg-white py-24">
+  <div class="mx-auto grid max-w-6xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2">
+    <div class="grid grid-cols-2 gap-4">
+      <img src="assets/img/cat.webp" alt="Gato no colo do tutor" class="aspect-[3/4] w-full rounded-3xl object-cover shadow-soft" loading="lazy" />
+      <img src="assets/img/dog.webp" alt="Tutor fazendo carinho no cachorro" class="mt-12 aspect-[3/4] w-full rounded-3xl object-cover shadow-soft" loading="lazy" />
+    </div>
+    <div>
+      <p class="text-sm font-bold tracking-wider text-brand-600 uppercase">Como funciona</p>
+      <h2 class="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Em três passos, a carteirinha está pronta</h2>
+      <ol class="mt-10 space-y-8">
+        @for (passo of passos; track passo.titulo; let i = $index) {
+          <li class="flex gap-5">
+            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-sun-100 text-lg font-extrabold text-amber-700 ring-4 ring-sun-100/50">{{ i + 1 }}</span>
+            <div>
+              <h3 class="text-lg font-bold">{{ passo.titulo }}</h3>
+              <p class="mt-1 text-muted">{{ passo.texto }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+      @if (!auth.logado()) {
+        <a routerLink="/cadastro" class="btn-primary mt-10 px-6 py-3 text-base">Criar minha conta <svg lucideArrowRight [size]="18"></svg></a>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- CTA final -->
+<section class="bg-white px-4 pb-24 sm:px-6">
+  <div class="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-brand-700 px-6 py-16 text-center sm:px-16">
+    <div class="pointer-events-none absolute -top-20 -right-20 size-72 rounded-full bg-brand-500/40 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-10 size-72 rounded-full bg-sun-400/25 blur-3xl"></div>
+    <h2 class="relative text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Seu pet merece uma carteirinha à altura.</h2>
+    <p class="relative mx-auto mt-4 max-w-xl text-brand-100">Comece agora mesmo — é gratuito e você cadastra quantos pets quiser.</p>
+    <a [routerLink]="auth.logado() ? '/dashboard' : '/cadastro'" class="btn relative mt-8 bg-white px-6 py-3 text-base text-brand-700 hover:bg-brand-50">
+      {{ auth.logado() ? 'Abrir meu painel' : 'Criar conta grátis' }} <svg lucideArrowRight [size]="18"></svg>
+    </a>
+  </div>
+</section>
+
+<footer class="border-t border-slate-200/70 bg-white">
+  <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:px-6">
+    <app-brand [comSlogan]="false" />
+    <p class="text-center">© {{ ano }} PetDoc · Projeto acadêmico desenvolvido em equipe.</p>
+    <a href="https://github.com/Joaomagh/petdoc" target="_blank" rel="noopener" class="flex items-center gap-1.5 hover:text-ink">
+      <app-github-icon [size]="16" /> Ver no GitHub
+    </a>
+  </div>
+</footer>

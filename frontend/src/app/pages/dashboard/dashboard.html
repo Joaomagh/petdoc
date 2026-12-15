@@ -1,0 +1,164 @@
+<div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+  <!-- Cabeçalho -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div class="animate-fade-up">
+      <p class="text-sm font-semibold text-brand-600">{{ saudacao() }}, {{ primeiroNome() }} 👋</p>
+      <h1 class="mt-1 text-3xl font-extrabold tracking-tight">Seus pets</h1>
+      <p class="mt-1 text-muted">{{ carregando() && !dados() ? 'Carregando informações...' : resumo() }}</p>
+    </div>
+    <button type="button" class="btn-primary self-start sm:self-auto" (click)="novoPet()">
+      <svg lucidePlus [size]="18"></svg> Adicionar pet
+    </button>
+  </div>
+
+  @if (onboarding()) {
+    <div class="animate-fade-up relative mt-6 flex items-start gap-4 overflow-hidden rounded-2xl bg-gradient-to-r from-brand-600 to-brand-500 p-5 pr-12 text-white shadow-lift">
+      <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-white/15"><svg lucideSparkles [size]="22"></svg></span>
+      <div>
+        <p class="font-bold">Conta criada! Vamos cadastrar seu primeiro pet?</p>
+        <p class="mt-0.5 text-sm text-white/80">Depois é só registrar as vacinas para receber os lembretes de reforço.</p>
+      </div>
+      <button type="button" class="absolute top-3 right-3 rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white" (click)="fecharOnboarding()" aria-label="Dispensar">
+        <svg lucideX [size]="18"></svg>
+      </button>
+    </div>
+  }
+
+  <!-- KPIs -->
+  <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    @let kpis = dados()?.kpis;
+    @for (kpi of [
+      { label: 'Pets', valor: kpis?.totalPets, cor: 'bg-sun-100 text-amber-700', icone: 'paw' },
+      { label: 'Vacinas aplicadas', valor: kpis?.vacinasDadas, cor: 'bg-brand-50 text-brand-600', icone: 'syringe' },
+      { label: 'Reforços atrasados', valor: kpis?.vacinasVencidas, cor: 'bg-rose-50 text-rose-600', icone: 'alert' },
+      { label: 'Reforços em 30 dias', valor: kpis?.visitasMarcadas, cor: 'bg-sky-50 text-sky-600', icone: 'calendar' }
+    ]; track kpi.label) {
+      <div class="card flex items-center gap-4 p-4 sm:p-5">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl sm:size-12" [class]="kpi.cor">
+          @switch (kpi.icone) {
+            @case ('paw') { <svg lucidePawPrint [size]="22"></svg> }
+            @case ('syringe') { <svg lucideSyringe [size]="22"></svg> }
+            @case ('alert') { <svg lucideTriangleExclamationPoint [size]="22"></svg> }
+            @default { <svg lucideCalendarClock [size]="22"></svg> }
+          }
+        </span>
+        <div class="min-w-0">
+          @if (kpi.valor === undefined) {
+            <div class="h-7 w-10 animate-pulse rounded-md bg-slate-200"></div>
+          } @else {
+            <p class="text-2xl font-extrabold tabular-nums">{{ kpi.valor }}</p>
+          }
+          <p class="text-xs leading-tight font-medium text-muted sm:text-sm">{{ kpi.label }}</p>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Filtros -->
+  @if ((dados()?.pets?.length ?? 0) > 0) {
+    <div class="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="relative w-full sm:max-w-xs">
+        <svg lucideSearch [size]="18" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"></svg>
+        <input type="search" class="input pl-10" placeholder="Buscar por nome ou raça" [value]="busca()" (input)="busca.set($any($event.target).value)" aria-label="Buscar pets" />
+      </div>
+      <div class="inline-flex rounded-xl bg-white p-1 ring-1 ring-slate-200" role="group" aria-label="Filtrar por espécie">
+        @for (filtro of filtros; track filtro.valor) {
+          <button type="button" class="rounded-lg px-3.5 py-1.5 text-sm font-semibold transition"
+            [class]="especie() === filtro.valor ? 'bg-brand-600 text-white shadow-sm' : 'text-muted hover:text-ink'"
+            [attr.aria-pressed]="especie() === filtro.valor" (click)="especie.set(filtro.valor)">
+            {{ filtro.label }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Conteúdo -->
+  <div class="mt-6">
+    @if (carregando() && !dados()) {
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="card h-60 animate-pulse p-5">
+            <div class="flex gap-4"><div class="size-14 rounded-2xl bg-slate-200"></div><div class="flex-1 space-y-2 pt-2"><div class="h-4 w-2/3 rounded bg-slate-200"></div><div class="h-3 w-1/2 rounded bg-slate-100"></div></div></div>
+          </div>
+        }
+      </div>
+    } @else if (falhou()) {
+      <div class="card flex flex-col items-center px-6 py-14 text-center">
+        <span class="grid size-14 place-items-center rounded-full bg-rose-50 text-rose-600"><svg lucideTriangleExclamationPoint [size]="26"></svg></span>
+        <h2 class="mt-4 text-lg font-bold">Não foi possível carregar seus pets</h2>
+        <p class="mt-1 text-sm text-muted">Verifique sua conexão e tente novamente.</p>
+        <button type="button" class="btn-secondary mt-6" (click)="carregar()">Tentar de novo</button>
+      </div>
+    } @else if (!dados()?.pets?.length) {
+      <div class="card flex flex-col items-center overflow-hidden px-6 py-16 text-center">
+        <img src="assets/img/logo.webp" alt="" class="size-24 rounded-3xl shadow-soft" />
+        <h2 class="mt-6 text-xl font-bold">Nenhum pet por aqui ainda</h2>
+        <p class="mt-2 max-w-sm text-muted">Cadastre seu primeiro companheiro para começar a montar a carteirinha de vacinação.</p>
+        <button type="button" class="btn-primary mt-7" (click)="novoPet()"><svg lucidePlus [size]="18"></svg> Cadastrar meu primeiro pet</button>
+      </div>
+    } @else if (!petsFiltrados().length) {
+      <div class="card px-6 py-14 text-center">
+        <p class="font-semibold">Nenhum pet encontrado</p>
+        <p class="mt-1 text-sm text-muted">Tente outro termo de busca ou remova o filtro de espécie.</p>
+      </div>
+    } @else {
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        @for (pet of petsFiltrados(); track pet.id; let i = $index) {
+          <article class="card group animate-fade-up flex flex-col p-5 transition hover:shadow-lift" [style.animation-delay.ms]="i * 40">
+            <div class="flex items-start gap-4">
+              <app-pet-avatar [especie]="pet.especie" [tamanho]="56" />
+              <div class="min-w-0 flex-1">
+                <a [routerLink]="['/pets', pet.id]" class="block truncate text-lg font-bold hover:text-brand-700">{{ pet.nome }}</a>
+                <p class="truncate text-sm text-muted">{{ pet.especie }}{{ pet.raca ? ' · ' + pet.raca : '' }}</p>
+                @if (pet.idadeFormatada) {
+                  <p class="mt-1 flex items-center gap-1.5 text-xs text-muted"><svg lucideCake [size]="13"></svg> {{ pet.idadeFormatada }}</p>
+                }
+              </div>
+              <div class="-mt-1 -mr-2 flex opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                <button type="button" class="btn-icon" (click)="editarPet(pet)" [attr.aria-label]="'Editar ' + pet.nome" title="Editar">
+                  <svg lucidePencil [size]="17"></svg>
+                </button>
+                <button type="button" class="btn-icon-danger" (click)="excluirPet(pet)" [attr.aria-label]="'Excluir ' + pet.nome" title="Excluir">
+                  <svg lucideTrash [size]="17"></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-5 flex flex-wrap gap-1.5">
+              <span class="badge-neutral"><svg lucideSyringe [size]="12"></svg> {{ plural(pet.totalVacinas || 0, 'vacina', 'vacinas') }}</span>
+              @if (pet.vacinasVencidas > 0) {
+                <span class="badge-danger"><svg lucideTriangleExclamationPoint [size]="12"></svg> {{ plural(pet.vacinasVencidas, 'atrasada', 'atrasadas') }}</span>
+              }
+              @if (pet.vacinasProximas > 0) {
+                <span class="badge-warning"><svg lucideClock [size]="12"></svg> {{ plural(pet.vacinasProximas, 'reforço próximo', 'reforços próximos') }}</span>
+              }
+              @if (!pet.vacinasVencidas && !pet.vacinasProximas) {
+                @if (pet.totalVacinas) {
+                  <span class="badge-success"><svg lucideCircleCheck [size]="12"></svg> Em dia</span>
+                } @else {
+                  <span class="badge-neutral"><svg lucideInfo [size]="12"></svg> Sem registros</span>
+                }
+              }
+            </div>
+
+            <div class="mt-auto flex gap-2 pt-6">
+              <a [routerLink]="['/pets', pet.id]" class="btn-secondary flex-1 px-3">Histórico <svg lucideChevronRight [size]="16"></svg></a>
+              <button type="button" class="btn-soft flex-1 px-3" (click)="petParaVacina.set(pet)"><svg lucidePlus [size]="16"></svg> Vacina</button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<app-pet-form-dialog [aberto]="petFormAberto()" [pet]="petEmEdicao()" (salvo)="aoSalvarPet()" (fechado)="petFormAberto.set(false)" />
+
+<app-vacina-form-dialog
+  [aberto]="!!petParaVacina()"
+  [petId]="petParaVacina()?.id ?? null"
+  [petNome]="petParaVacina()?.nome ?? ''"
+  (salvo)="aoSalvarVacina()"
+  (fechado)="petParaVacina.set(null)"
+/>

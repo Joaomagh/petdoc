@@ -9,6 +9,12 @@ import com.petdoc.model.Tutor;
 import com.petdoc.repository.TutorRepository;
 import com.petdoc.security.UsuarioLogadoService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -101,6 +107,7 @@ public class ProfileApiController {
             tutor.setNome(dto.nome());
             tutor.setEmail(dto.email());
             tutorRepository.save(tutor);
+            atualizarUsuarioDaSessao(tutor, request);
 
             ProfileInfoDTO profileInfo = ProfileInfoDTO.fromTutor(tutor);
             return ResponseEntity.ok(ProfileResponseDTO.sucesso(
@@ -162,6 +169,23 @@ public class ProfileApiController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(ProfileResponseDTO.erro("Erro ao alterar senha: " + e.getMessage()));
+        }
+    }
+
+    /**
+     * Mantém a sessão coerente após trocar o e-mail: o usuário logado é identificado pelo
+     * e-mail (authentication.getName()), então a autenticação guardada precisa ser renovada.
+     */
+    private void atualizarUsuarioDaSessao(Tutor tutor, HttpServletRequest request) {
+        Authentication novaAutenticacao =
+                new UsernamePasswordAuthenticationToken(tutor, null, tutor.getAuthorities());
+        SecurityContext contexto = SecurityContextHolder.createEmptyContext();
+        contexto.setAuthentication(novaAutenticacao);
+        SecurityContextHolder.setContext(contexto);
+
+        HttpSession sessao = request.getSession(false);
+        if (sessao != null) {
+            sessao.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, contexto);
         }
     }
 }
