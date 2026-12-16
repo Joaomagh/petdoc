@@ -8,7 +8,7 @@
 
 O **PetDoc** ajuda tutores a manter a vacinação de cães e gatos em dia: cadastre seus pets, registre as doses aplicadas, acompanhe o que está próximo de vencer e receba lembretes por e-mail antes do reforço. A carteira de vacinação pode ser baixada em PDF.
 
-> 🚀 **Deploy:** _em breve_ (Oracle Cloud). Para explorar sem criar conta, use **"Testar sem cadastro"**: uma conta de demonstração com pets e vacinas de exemplo, apagada automaticamente em 24h.
+> 🚀 **Demo no ar:** **[petdoc.138-2-243-253.sslip.io](https://petdoc.138-2-243-253.sslip.io)** (Oracle Cloud). Para explorar sem criar conta, clique em **"Testar sem cadastro"**: você ganha uma conta de demonstração com pets e vacinas de exemplo, apagada automaticamente em 24h.
 
 ## Funcionalidades
 
@@ -124,11 +124,29 @@ docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 
 O app responde em `https://<DOMAIN>` e a saúde em `https://<DOMAIN>/actuator/health`.
 
-### Deploy automático
+### Atualizações
 
-Em *Settings → Secrets and variables → Actions* do GitHub, cadastre os secrets `OCI_HOST`, `OCI_USER` (`ubuntu`) e `OCI_SSH_KEY` (chave privada), e as variables `DEPLOY_ENABLED=true` e `APP_URL=https://<DOMAIN>`. A cada merge na `main` com o CI verde, o workflow **Deploy** roda `deploy/deploy.sh` na VM (atualiza o código em `/opt/petdoc` e recria os containers).
+Hoje o deploy é **manual**: depois de um merge na `main`, rode na VM:
+
+```bash
+bash /opt/petdoc/deploy/deploy.sh
+```
+
+O script atualiza o código em `/opt/petdoc`, reconstrói a imagem, recria os containers e limpa o cache de build antigo.
+
+### Deploy automático (opcional)
+
+O workflow **Deploy** já existe, mas fica desligado (aparece como *skipped*) até a configuração abaixo. Em *Settings → Secrets and variables → Actions* do GitHub, cadastre os secrets `OCI_HOST`, `OCI_USER` (`ubuntu`) e `OCI_SSH_KEY` (chave privada), e as variables `DEPLOY_ENABLED=true` e `APP_URL=https://<DOMAIN>`. A cada merge na `main` com o CI verde, o workflow **Deploy** roda `deploy/deploy.sh` na VM (atualiza o código em `/opt/petdoc` e recria os containers).
 
 > A conta é Pay As You Go: os recursos Always Free continuam gratuitos, mas mantenha o alerta de orçamento (Billing → Budgets) e não crie máquinas além do limite grátis.
+
+## Próximos passos
+
+- [ ] Prints e GIF do fluxo principal (landing → demo → dashboard → carteira em PDF)
+- [ ] Ligar o deploy automático pelo GitHub Actions
+- [ ] Testes end-to-end com Playwright no CI
+- [ ] Domínio próprio no lugar do sslip.io
+- [ ] Envio real dos lembretes por e-mail em produção (SendGrid)
 
 ## Créditos
 
