@@ -1,10 +1,14 @@
 # =============================================================================
-# PetDoc — PRODUÇÃO (ex.: VM na Oracle Cloud)
+# PetDoc — PRODUÇÃO no servidor compartilhado da Oracle Cloud
 #
+# O servidor já tem um Caddy de entrada (/opt/borda) cuidando das portas 80/443
+# e do HTTPS de todos os projetos. Por isso este compose NÃO publica portas:
+# o app entra na rede externa "borda" com o alias petdoc-web, e o Caddy da borda
+# encaminha petdoc.<ip>.sslip.io para petdoc-web:8080 (ver deploy/borda.Caddyfile).
+#
+#   cd /opt/petdoc
 #   cp .env.production.example .env.production   # e preencha os valores
 #   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
-#
-# Sobe: PostgreSQL + app (Spring Boot servindo o Angular) + Caddy (HTTPS automático).
 # =============================================================================
 
 name: petdoc
@@ -13,6 +17,9 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    mem_limit: 256m
+    labels:
+      backup.postgres: "true"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-petdoc_db}
       POSTGRES_USER: ${POSTGRES_USER:-petdoc_user}
@@ -24,17 +31,24 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    # Alias único: o app também está na rede "borda", e um nome genérico como "db"
+    # poderia colidir com o banco de outro projeto ligado a ela.
+    networks:
+      default:
+        aliases: [petdoc-db]
 
+  # Spring Boot servindo a API e o build do Angular (mesma origem), na porta 8080.
   app:
     build: .
     image: petdoc-app:latest
     restart: unless-stopped
+    mem_limit: 768m
     depends_on:
       db:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-petdoc_db}
+      DB_URL: jdbc:postgresql://petdoc-db:5432/${POSTGRES_DB:-petdoc_db}
       DB_USERNAME: ${POSTGRES_USER:-petdoc_user}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       APP_URL: https://${DOMAIN:?Defina DOMAIN}
@@ -45,28 +59,23 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_SENDER: ${MAIL_SENDER:-no-reply@petdoc.local}
       LEMBRETES_CRON: ${LEMBRETES_CRON:-0 0 8 * * *}
-      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError}
+      DEMO_HABILITADA: ${DEMO_HABILITADA:-true}
+      DEMO_VALIDADE_HORAS: ${DEMO_VALIDADE_HORAS:-24}
+      DEMO_MAX_CONTAS: ${DEMO_MAX_CONTAS:-500}
+      # Heap em 60% dos 768 MB do container; metaspace e code cache limitados para
+      # o total (heap + não-heap) caber no limite sem o container ser morto por OOM.
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=60 -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError}
       TZ: America/Fortaleza
     expose:
       - "8080"
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    depends_on:
-      - app
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    environment:
-      DOMAIN: ${DOMAIN}
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
+    networks:
+      default:
+      borda:
+        aliases: [petdoc-web]
 
 volumes:
   db_data:
-  caddy_data:
-  caddy_config:
+
+networks:
+  borda:
+    external: true

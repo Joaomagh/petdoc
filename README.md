@@ -32,7 +32,7 @@ O **PetDoc** ajuda tutores a manter a vacinação de cães e gatos em dia: cadas
 | --- | --- |
 | **Backend** | Java 21, Spring Boot 3.3, Spring Security (sessão), Spring Data JPA, Flyway, PostgreSQL, Spring Mail, OpenHTMLtoPDF, springdoc (Swagger), JaCoCo |
 | **Frontend** | Angular 22 (standalone, signals, zoneless), Tailwind CSS 4, ícones [Lucide](https://lucide.dev) (ISC), fonte Plus Jakarta Sans, Vitest |
-| **Infra** | Docker (multi-stage), Docker Compose, Caddy (HTTPS automático), Oracle Cloud (VM Ampere A1), GitHub Actions |
+| **Infra** | Docker (multi-stage), Docker Compose, Caddy compartilhado (HTTPS automático), Oracle Cloud (VM Ampere A1), GitHub Actions |
 
 ### Arquitetura
 
@@ -40,12 +40,12 @@ O **PetDoc** ajuda tutores a manter a vacinação de cães e gatos em dia: cadas
 petdoc/
 ├── backend/    API REST Spring Boot (/api/**). Em produção também serve o build do Angular
 ├── frontend/   SPA Angular (em dev roda no :4200 com proxy para o :8080)
-├── deploy/     Caddyfile e scripts da VM
+├── deploy/     script de deploy e bloco do Caddy de entrada
 ├── Dockerfile  build do front + back numa única imagem
 └── docker-compose.yml / docker-compose.prod.yml
 ```
 
-Em produção o Angular é compilado e empacotado dentro do jar do Spring Boot: front e API ficam na mesma origem, sem CORS. O Caddy faz o HTTPS na frente.
+Em produção o Angular é compilado e empacotado dentro do jar do Spring Boot: front e API ficam na mesma origem, sem CORS. O Caddy de entrada do servidor faz o HTTPS na frente.
 
 ## Como rodar localmente
 
@@ -94,22 +94,41 @@ cd frontend && npx ng test --watch=false
 
 ## Deploy (Oracle Cloud)
 
-O deploy roda numa VM **Ampere A1 (ARM) do Oracle Cloud Free Tier**, que fica sempre ligada, sem o "sono" de planos gratuitos de PaaS. Na VM tudo sobe com Docker Compose: Postgres, app e Caddy.
+O PetDoc roda numa VM **Ampere A1 (ARM) do Oracle Cloud Free Tier**, que fica sempre ligada, sem o "sono" de planos gratuitos de PaaS. A VM é compartilhada com outros projetos:
 
-1. **Crie a VM:** Compute → Instances → Create, imagem **Ubuntu 24.04**, shape **VM.Standard.A1.Flex** (ex.: 2 OCPUs / 12 GB). Guarde a chave SSH.
-2. **Abra as portas:** na *Security List* da VCN, adicione regras de entrada TCP 80 e 443 (origem `0.0.0.0/0`).
-3. **Prepare a VM** (uma vez, via SSH):
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/Joaomagh/petdoc/main/deploy/setup-oracle.sh | bash
-   ```
-   O script instala o Docker, libera o firewall do Ubuntu, cria swap, clona o repositório e gera o `.env.production` com senha aleatória e `DOMAIN=<ip>.sslip.io` (HTTPS válido sem precisar comprar domínio).
-4. **Suba a aplicação:**
-   ```bash
-   cd ~/petdoc && docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
-   ```
-5. **Deploy automático (opcional):** em *Settings → Secrets and variables → Actions* do GitHub, cadastre os secrets `OCI_HOST`, `OCI_USER` (`ubuntu`) e `OCI_SSH_KEY` (chave privada), e as variables `DEPLOY_ENABLED=true` e `APP_URL=https://<seu-domínio>`. A cada merge na `main` com o CI verde, o workflow **Deploy** atualiza a VM.
+- um **Caddy de entrada** em `/opt/borda` atende as portas 80/443, separa os projetos pelo domínio e cuida do HTTPS;
+- cada projeto fica em `/opt/<projeto>` com o próprio Docker Compose, ligado à rede externa `borda` e **sem publicar portas**;
+- o backup diário inclui os bancos com o label `backup.postgres: "true"`.
 
-> Na conta Pay As You Go, os recursos Always Free continuam gratuitos. Vale criar um alerta de orçamento (Billing → Budgets) para ser avisado de qualquer cobrança.
+O `docker-compose.prod.yml` sobe o Postgres (256 MB) e o app (768 MB), que entra na rede `borda` com o alias `petdoc-web`.
+
+### Primeira subida (na VM, via SSH)
+
+```bash
+sudo mkdir -p /opt/petdoc && sudo chown ubuntu:ubuntu /opt/petdoc
+git clone https://github.com/Joaomagh/petdoc.git /opt/petdoc
+cd /opt/petdoc
+cp .env.production.example .env.production
+sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env.production
+chmod 600 .env.production      # revise DOMAIN e MAIL_* antes de subir
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+```
+
+Depois, cole o bloco de [`deploy/borda.Caddyfile`](deploy/borda.Caddyfile) no fim de `/opt/borda/Caddyfile`, valide e recarregue a borda. O `reload` aplica a mudança sem derrubar os outros sites e recusa um Caddyfile com erro (troque `caddy` pelo nome do serviço no compose da borda, se for outro):
+
+```bash
+cd /opt/borda
+docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
+docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
+
+O app responde em `https://<DOMAIN>` e a saúde em `https://<DOMAIN>/actuator/health`.
+
+### Deploy automático
+
+Em *Settings → Secrets and variables → Actions* do GitHub, cadastre os secrets `OCI_HOST`, `OCI_USER` (`ubuntu`) e `OCI_SSH_KEY` (chave privada), e as variables `DEPLOY_ENABLED=true` e `APP_URL=https://<DOMAIN>`. A cada merge na `main` com o CI verde, o workflow **Deploy** roda `deploy/deploy.sh` na VM (atualiza o código em `/opt/petdoc` e recria os containers).
+
+> A conta é Pay As You Go: os recursos Always Free continuam gratuitos, mas mantenha o alerta de orçamento (Billing → Budgets) e não crie máquinas além do limite grátis.
 
 ## Créditos
 

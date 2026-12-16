@@ -18,7 +18,8 @@ jobs:
   deploy:
     if: >-
       vars.DEPLOY_ENABLED == 'true' &&
-      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     environment:
       name: production
@@ -31,7 +32,7 @@ jobs:
           username: ${{ secrets.OCI_USER }}
           key: ${{ secrets.OCI_SSH_KEY }}
           command_timeout: 30m
-          script: bash ~/petdoc/deploy/deploy.sh
+          script: bash /opt/petdoc/deploy/deploy.sh
 
       - name: Verificar se o app respondeu
         if: ${{ vars.APP_URL != '' }}
