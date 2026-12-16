@@ -358,6 +358,23 @@ class AuthApiControllerTest {
     }
 
     @Test
+    void testLogin_DepoisDaDemoVoltaAoTimeoutPadrao() throws Exception {
+        criarTutor("depois.da.demo@example.com");
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(demo())
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+        int timeoutDemo = session.getMaxInactiveInterval();
+
+        mockMvc.perform(post("/api/auth/login")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequestDTO("depois.da.demo@example.com", "senha123"))))
+                .andExpect(status().isOk());
+
+        org.junit.jupiter.api.Assertions.assertNotEquals(timeoutDemo, session.getMaxInactiveInterval());
+    }
+
+    @Test
     void testLogin_TrocaOIdDaSessaoExistente() throws Exception {
         criarTutor("fixacao@example.com");
         MockHttpSession sessaoAnterior = new MockHttpSession();

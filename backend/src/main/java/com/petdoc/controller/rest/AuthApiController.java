@@ -15,6 +15,7 @@ import com.petdoc.service.TutorService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -56,6 +58,9 @@ public class AuthApiController {
     private final TutorService tutorService;
     private final DemoService demoService;
     private final DemoRateLimiter demoRateLimiter;
+
+    @Value("${server.servlet.session.timeout:30m}")
+    Duration timeoutPadraoDaSessao = Duration.ofMinutes(30);
 
     public AuthApiController(TutorRepository tutorRepository,
                              PasswordEncoder passwordEncoder,
@@ -251,8 +256,6 @@ public class AuthApiController {
         try {
             Tutor tutor = demoService.criarContaDemo();
             iniciarSessao(tutor, request);
-            // A sessão demo não sobrevive à conta, que é apagada depois da validade.
-            request.getSession().setMaxInactiveInterval((int) Math.min(Integer.MAX_VALUE, demoService.getValidadeHoras() * 3600));
 
             return ResponseEntity.ok(respostaDemo(tutor));
         } catch (DemoService.DemoIndisponivelException e) {
@@ -308,6 +311,10 @@ public class AuthApiController {
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                 securityContext
         );
+        // A sessão demo não sobrevive à conta, que é apagada depois da validade. As demais
+        // voltam ao timeout padrão (changeSessionId mantém o timeout da sessão anterior).
+        Duration duracao = tutor.isDemo() ? Duration.ofHours(demoService.getValidadeHoras()) : timeoutPadraoDaSessao;
+        session.setMaxInactiveInterval((int) Math.min(Integer.MAX_VALUE, duracao.toSeconds()));
     }
 
     private String determinarRedirectUrl(Tutor tutor) {
