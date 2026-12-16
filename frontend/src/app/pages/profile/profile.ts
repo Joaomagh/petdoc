@@ -29,7 +29,13 @@ function senhasIguais(grupo: AbstractControl): ValidationErrors | null {
         <!-- Dados pessoais -->
         <section class="card p-6">
           <h2 class="flex items-center gap-2 text-lg font-bold"><svg lucideUserRound [size]="20" class="text-brand-600"></svg> Dados pessoais</h2>
-          <p class="mt-1 text-sm text-muted">Usados no login e nos lembretes por e-mail.</p>
+          @if (auth.ehDemo()) {
+            <p class="mt-3 rounded-xl bg-sun-100/70 p-3.5 text-sm text-amber-900 ring-1 ring-sun-300/60">
+              Na demonstração os dados do perfil ficam fixos. Crie sua conta para usar seu nome e receber lembretes no seu e-mail.
+            </p>
+          } @else {
+            <p class="mt-1 text-sm text-muted">Usados no login e nos lembretes por e-mail.</p>
+          }
           <form [formGroup]="dados" (ngSubmit)="salvarDados()" novalidate class="mt-6 space-y-5">
             <div>
               <label class="label" for="perfil-nome">Nome</label>
@@ -41,7 +47,7 @@ function senhasIguais(grupo: AbstractControl): ValidationErrors | null {
               <input id="perfil-email" type="email" class="input" formControlName="email" autocomplete="email" [class.input-invalid]="dados.controls.email.invalid && dados.controls.email.touched" />
               @if (dados.controls.email.invalid && dados.controls.email.touched) { <p class="field-error">E-mail inválido.</p> }
             </div>
-            <button type="submit" class="btn-primary" [disabled]="salvandoDados() || dados.pristine">
+            <button type="submit" class="btn-primary" [disabled]="auth.ehDemo() || salvandoDados() || dados.pristine">
               @if (salvandoDados()) { <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg> Salvando... } @else { <svg lucideSave [size]="18"></svg> Salvar dados }
             </button>
           </form>
@@ -114,7 +120,10 @@ export class Profile {
 
   constructor() {
     this.perfil.carregar().subscribe({
-      next: (res) => res.dados && this.dados.reset(res.dados),
+      next: (res) => {
+        if (res.dados) this.dados.reset(res.dados);
+        if (this.auth.ehDemo()) this.dados.disable();
+      },
     });
   }
 

@@ -47,6 +47,7 @@ describe('AuthService', () => {
     auth.entrarComoDemo().subscribe();
     const req = http.expectOne('/api/auth/demo');
     expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
     req.flush({
       sucesso: true,
       mensagem: 'ok',
