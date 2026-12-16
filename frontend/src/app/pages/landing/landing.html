@@ -37,9 +37,12 @@
           <a routerLink="/dashboard" class="btn-primary px-6 py-3 text-base">Ir para o painel <svg lucideArrowRight [size]="18"></svg></a>
         } @else {
           <a routerLink="/cadastro" class="btn-primary px-6 py-3 text-base">Começar agora <svg lucideArrowRight [size]="18"></svg></a>
-          <a routerLink="/login" class="btn-secondary px-6 py-3 text-base">Já tenho conta</a>
+          <app-demo-button classe="btn-secondary px-6 py-3 text-base" />
         }
       </div>
+      @if (!auth.logado()) {
+        <p class="mt-3 text-sm text-muted">Quer só dar uma olhada? A demonstração já vem com pets e vacinas de exemplo, sem cadastro.</p>
+      }
       <ul class="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
         <li class="flex items-center gap-1.5"><svg lucideCircleCheck [size]="16" class="text-brand-600"></svg> Cães e gatos</li>
         <li class="flex items-center gap-1.5"><svg lucideCircleCheck [size]="16" class="text-brand-600"></svg> Lembretes automáticos</li>

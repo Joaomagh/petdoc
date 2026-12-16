@@ -5,6 +5,8 @@ export type Especie = 'Cachorro' | 'Gato';
 export interface Usuario {
   nome: string;
   email: string;
+  /** Conta temporária do "Entrar como visitante". */
+  demo?: boolean;
 }
 
 export interface LoginResponse {

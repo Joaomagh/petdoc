@@ -10,6 +10,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -36,10 +37,29 @@ public class Tutor implements UserDetails {
     @Column(nullable = false, length = 20)
     private String role = "USER";
 
+    /** Conta temporária criada pelo "Entrar como visitante"; é apagada automaticamente. */
+    @Column(nullable = false)
+    private boolean demo = false;
+
+    @Column(name = "criado_em", nullable = false, updatable = false)
+    private LocalDateTime criadoEm;
+
     @JsonManagedReference
     @ToString.Exclude
     @OneToMany(mappedBy = "tutor")
     private List<Pet> pets;
+
+    /** Construtor de conta comum (não demo), mantido por compatibilidade. */
+    public Tutor(Long id, String nome, String email, String senha, String role, List<Pet> pets) {
+        this(id, nome, email, senha, role, false, null, pets);
+    }
+
+    @PrePersist
+    void definirDataDeCriacao() {
+        if (criadoEm == null) {
+            criadoEm = LocalDateTime.now();
+        }
+    }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

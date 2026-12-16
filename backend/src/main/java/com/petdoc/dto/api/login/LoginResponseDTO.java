@@ -9,8 +9,16 @@ public record LoginResponseDTO(
         String redirectUrl,
         DadosUsuarioDTO usuario
 ) {
+    /**
+     * @param demo true quando é uma conta temporária de visitante
+     */
     public record DadosUsuarioDTO(
             String nome,
-            String email
-    ) {}
+            String email,
+            boolean demo
+    ) {
+        public static DadosUsuarioDTO de(com.petdoc.model.Tutor tutor) {
+            return new DadosUsuarioDTO(tutor.getNome(), tutor.getEmail(), tutor.isDemo());
+        }
+    }
 }

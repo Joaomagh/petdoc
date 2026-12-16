@@ -15,6 +15,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -74,7 +76,8 @@ class AuthApiControllerTest {
                 .andExpect(jsonPath("$.mensagem").value("Login realizado com sucesso"))
                 .andExpect(jsonPath("$.redirectUrl").value("/dashboard"))
                 .andExpect(jsonPath("$.usuario.nome").value("Jo\u00E3o Silva"))
-                .andExpect(jsonPath("$.usuario.email").value("joao@example.com"));
+                .andExpect(jsonPath("$.usuario.email").value("joao@example.com"))
+                .andExpect(jsonPath("$.usuario.demo").value(false));
     }
 
     @Test
@@ -233,5 +236,35 @@ class AuthApiControllerTest {
         pet.setDataNascimento(LocalDate.now().minusYears(2));
         pet.setTutor(tutor);
         petRepository.save(pet);
+    }
+
+    @Test
+    void testDemo_CriaContaDeVisitanteEIniciaSessao() throws Exception {
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/api/auth/demo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sucesso").value(true))
+                .andExpect(jsonPath("$.redirectUrl").value("/dashboard"))
+                .andExpect(jsonPath("$.usuario.nome").value("Visitante"))
+                .andExpect(jsonPath("$.usuario.demo").value(true))
+                .andExpect(jsonPath("$.usuario.email").value(endsWith("@demo.petdoc.invalid")))
+                .andReturn().getRequest().getSession(false);
+
+        // A sessão criada já dá acesso ao app, com os dados de exemplo
+        mockMvc.perform(get("/api/dashboard").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kpis.totalPets").value(3))
+                .andExpect(jsonPath("$.kpis.vacinasDadas").value(9));
+
+        mockMvc.perform(get("/api/auth/status").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuario.demo").value(true));
+    }
+
+    @Test
+    void testDemo_CadaVisitanteGanhaContaPropria() throws Exception {
+        mockMvc.perform(post("/api/auth/demo")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/demo")).andExpect(status().isOk());
+
+        org.junit.jupiter.api.Assertions.assertEquals(2, tutorRepository.countByDemoTrue());
     }
 }

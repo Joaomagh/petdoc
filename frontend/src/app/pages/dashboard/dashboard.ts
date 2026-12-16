@@ -91,7 +91,7 @@ export class Dashboard {
     }
     if (!kpis.vacinasDadas) return 'Agora registre as vacinas que seus pets já tomaram para acompanhar os reforços.';
     if (kpis.visitasMarcadas > 0) {
-      return `Tudo certo por aqui. ${kpis.visitasMarcadas} ${kpis.visitasMarcadas === 1 ? 'reforço chega' : 'reforços chegam'} nos próximos 30 dias.`;
+      return `Tudo certo por aqui. ${kpis.visitasMarcadas} ${kpis.visitasMarcadas === 1 ? 'reforço já está agendado' : 'reforços já estão agendados'}.`;
     }
     return 'Tudo em dia com a saúde dos seus pets. 🎉';
   });

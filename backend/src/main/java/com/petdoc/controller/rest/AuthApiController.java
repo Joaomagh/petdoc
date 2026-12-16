@@ -8,6 +8,7 @@ import com.petdoc.dto.api.registro.RegistroResponseDTO;
 import com.petdoc.dto.web.TutorCadastroDTO;
 import com.petdoc.model.Tutor;
 import com.petdoc.repository.TutorRepository;
+import com.petdoc.service.DemoService;
 import com.petdoc.service.PetService;
 import com.petdoc.service.TutorService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -46,15 +47,18 @@ public class AuthApiController {
     private final PasswordEncoder passwordEncoder;
     private final PetService petService;
     private final TutorService tutorService;
+    private final DemoService demoService;
 
     public AuthApiController(TutorRepository tutorRepository,
                              PasswordEncoder passwordEncoder,
                              PetService petService,
-                             TutorService tutorService) {
+                             TutorService tutorService,
+                             DemoService demoService) {
         this.tutorRepository = tutorRepository;
         this.passwordEncoder = passwordEncoder;
         this.petService = petService;
         this.tutorService = tutorService;
+        this.demoService = demoService;
     }
 
     /**
@@ -90,23 +94,10 @@ public class AuthApiController {
                 throw new RuntimeException("Credenciais inv\u00E1lidas");
             }
 
-            Authentication authentication = new UsernamePasswordAuthenticationToken(
-                    tutor,
-                    tutor.getPassword(),
-                    tutor.getAuthorities()
-            );
-
-            SecurityContext securityContext = SecurityContextHolder.getContext();
-            securityContext.setAuthentication(authentication);
-
-            HttpSession session = request.getSession(true);
-            session.setAttribute(
-                    HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-                    securityContext
-            );
+            iniciarSessao(tutor, request);
 
             LoginResponseDTO.DadosUsuarioDTO dadosUsuario =
-                    new LoginResponseDTO.DadosUsuarioDTO(tutor.getNome(), tutor.getEmail());
+                    LoginResponseDTO.DadosUsuarioDTO.de(tutor);
 
             LoginResponseDTO response = new LoginResponseDTO(
                     true,
@@ -139,7 +130,7 @@ public class AuthApiController {
                 && authentication.getPrincipal() instanceof Tutor tutor) {
 
             LoginResponseDTO.DadosUsuarioDTO dadosUsuario =
-                    new LoginResponseDTO.DadosUsuarioDTO(tutor.getNome(), tutor.getEmail());
+                    LoginResponseDTO.DadosUsuarioDTO.de(tutor);
 
             LoginResponseDTO response = new LoginResponseDTO(
                     true,
@@ -208,6 +199,52 @@ public class AuthApiController {
             );
             return ResponseEntity.badRequest().body(errorResponse);
         }
+    }
+
+    /**
+     * "Entrar como visitante": cria uma conta temporária com pets e vacinas de exemplo
+     * e já inicia a sessão. A conta é apagada automaticamente depois de algumas horas.
+     */
+    @PostMapping("/demo")
+    public ResponseEntity<?> entrarComoVisitante(HttpServletRequest request) {
+        try {
+            Tutor tutor = demoService.criarContaDemo();
+            iniciarSessao(tutor, request);
+
+            return ResponseEntity.ok(new LoginResponseDTO(
+                    true,
+                    "Bem-vindo \u00E0 demonstra\u00E7\u00E3o do PetDoc!",
+                    REDIRECT_DASHBOARD,
+                    LoginResponseDTO.DadosUsuarioDTO.de(tutor)
+            ));
+        } catch (DemoService.DemoIndisponivelException e) {
+            HttpStatus status = demoService.isHabilitada() ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.NOT_FOUND;
+            return ResponseEntity.status(status).body(new ErrorResponseDTO(
+                    status.value(),
+                    "Demonstra\u00E7\u00E3o indispon\u00EDvel",
+                    e.getMessage(),
+                    request.getRequestURI()
+            ));
+        }
+    }
+
+    /** Autentica o tutor e guarda o contexto de segurança na sessão HTTP. */
+    private void iniciarSessao(Tutor tutor, HttpServletRequest request) {
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                tutor,
+                null,
+                tutor.getAuthorities()
+        );
+
+        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
+        securityContext.setAuthentication(authentication);
+        SecurityContextHolder.setContext(securityContext);
+
+        HttpSession session = request.getSession(true);
+        session.setAttribute(
+                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                securityContext
+        );
     }
 
     private String determinarRedirectUrl(Tutor tutor) {

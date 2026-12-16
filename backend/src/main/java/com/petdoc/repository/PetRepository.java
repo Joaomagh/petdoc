@@ -2,6 +2,8 @@ package com.petdoc.repository;
 
 import com.petdoc.model.Pet;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -12,4 +14,8 @@ public interface PetRepository extends JpaRepository<Pet, Long> {
     List<Pet> findByTutorIdAndEspecie(Long tutorId, String especie);
 
     long countByTutorId(Long tutorId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("DELETE FROM Pet p WHERE p.tutor.id IN :tutorIds")
+    int deleteByTutorIdIn(List<Long> tutorIds);
 }

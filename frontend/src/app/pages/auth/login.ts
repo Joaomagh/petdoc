@@ -4,11 +4,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideEye, LucideEyeOff, LucideLoaderCircle, LucideLock, LucideMail, LucideTriangleExclamationPoint } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { mensagemDeErro } from '../../core/errors';
+import { DemoButton } from '../../shared/demo-button';
 import { AuthLayout } from './auth-layout';
 
 @Component({
   selector: 'app-login',
-  imports: [AuthLayout, ReactiveFormsModule, RouterLink, LucideMail, LucideLock, LucideEye, LucideEyeOff, LucideLoaderCircle, LucideTriangleExclamationPoint],
+  imports: [AuthLayout, DemoButton, ReactiveFormsModule, RouterLink, LucideMail, LucideLock, LucideEye, LucideEyeOff, LucideLoaderCircle, LucideTriangleExclamationPoint],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout titulo="Bem-vindo de volta!" subtitulo="Entre para ver a carteirinha dos seus pets.">
@@ -50,6 +51,11 @@ import { AuthLayout } from './auth-layout';
           @if (enviando()) { <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg> Entrando... } @else { Entrar }
         </button>
       </form>
+
+      <div class="my-6 flex items-center gap-3 text-xs font-medium tracking-wide text-slate-400 uppercase">
+        <span class="h-px flex-1 bg-slate-200"></span> ou <span class="h-px flex-1 bg-slate-200"></span>
+      </div>
+      <app-demo-button texto="Entrar como visitante" classe="btn-secondary w-full py-3 text-base" />
 
       <p class="mt-8 text-center text-sm text-muted">
         Ainda não tem conta? <a routerLink="/cadastro" class="link">Cadastre-se grátis</a>
