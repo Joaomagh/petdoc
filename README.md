@@ -114,10 +114,12 @@ chmod 600 .env.production      # revise DOMAIN e MAIL_* antes de subir
 docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
 ```
 
-Depois, cole o bloco de [`deploy/borda.Caddyfile`](deploy/borda.Caddyfile) no fim de `/opt/borda/Caddyfile` e reinicie a borda:
+Depois, cole o bloco de [`deploy/borda.Caddyfile`](deploy/borda.Caddyfile) no fim de `/opt/borda/Caddyfile`, valide e recarregue a borda. O `reload` aplica a mudança sem derrubar os outros sites e recusa um Caddyfile com erro (troque `caddy` pelo nome do serviço no compose da borda, se for outro):
 
 ```bash
-cd /opt/borda && docker compose restart
+cd /opt/borda
+docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
+docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 ```
 
 O app responde em `https://<DOMAIN>` e a saúde em `https://<DOMAIN>/actuator/health`.
