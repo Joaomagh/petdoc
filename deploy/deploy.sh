@@ -2,7 +2,7 @@
 # Atualiza o PetDoc na VM: baixa a main e recria os containers.
 # Usado pelo GitHub Actions (deploy.yml) e também pode ser rodado à mão na VM.
 set -euo pipefail
-cd "${APP_DIR:-$HOME/petdoc}"
+cd "${APP_DIR:-/opt/petdoc}"
 
 git fetch --prune origin main
 git checkout main

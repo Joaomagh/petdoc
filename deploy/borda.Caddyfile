@@ -1,0 +1,10 @@
+# Bloco do PetDoc para o Caddy de entrada do servidor (/opt/borda/Caddyfile).
+# Cole no fim daquele arquivo e reinicie: cd /opt/borda && docker compose restart
+#
+# petdoc-web é o alias do serviço "app" na rede "borda" (docker-compose.prod.yml).
+# A porta é 8080 porque o Spring Boot serve o site e a API direto, sem nginx na frente.
+
+petdoc.138-2-243-253.sslip.io {
+	import seguranca
+	reverse_proxy petdoc-web:8080
+}

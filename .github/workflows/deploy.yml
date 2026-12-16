@@ -31,7 +31,7 @@ jobs:
           username: ${{ secrets.OCI_USER }}
           key: ${{ secrets.OCI_SSH_KEY }}
           command_timeout: 30m
-          script: bash ~/petdoc/deploy/deploy.sh
+          script: bash /opt/petdoc/deploy/deploy.sh
 
       - name: Verificar se o app respondeu
         if: ${{ vars.APP_URL != '' }}
