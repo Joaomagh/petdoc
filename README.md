@@ -90,7 +90,7 @@ cd frontend && npx ng test --watch=false
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SENDER` | SendGrid | SMTP dos lembretes |
 | `LEMBRETES_CRON` | `0 0 8 * * *` | Quando os lembretes rodam |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Origens liberadas no CORS |
-| `DEMO_HABILITADA` / `DEMO_VALIDADE_HORAS` / `DEMO_MAX_CONTAS` | `true` / `24` / `500` | Conta de demonstração: liga/desliga, quanto tempo dura e limite de contas ativas |
+| `DEMO_HABILITADA` / `DEMO_VALIDADE_HORAS` / `DEMO_MAX_CONTAS` / `DEMO_MAX_POR_IP_HORA` | `true` / `24` / `500` / `5` | Conta de demonstração: liga/desliga, quanto tempo dura, limite de contas ativas e de contas criadas por IP a cada hora |
 
 ## Deploy (Oracle Cloud)
 

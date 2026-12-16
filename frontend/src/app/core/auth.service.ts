@@ -38,7 +38,8 @@ export class AuthService {
   /** Cria uma conta de visitante com dados de exemplo e já entra nela. */
   entrarComoDemo(): Observable<LoginResponse> {
     return this.http
-      .post<LoginResponse>('/api/auth/demo', null)
+      // O backend exige este header: impede que outro site dispare a demo com um formulário.
+      .post<LoginResponse>('/api/auth/demo', null, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
       .pipe(tap((res) => this.usuario.set(res.usuario)));
   }
 

@@ -8,12 +8,14 @@ import com.petdoc.dto.api.registro.RegistroResponseDTO;
 import com.petdoc.dto.web.TutorCadastroDTO;
 import com.petdoc.model.Tutor;
 import com.petdoc.repository.TutorRepository;
+import com.petdoc.security.DemoRateLimiter;
 import com.petdoc.service.DemoService;
 import com.petdoc.service.PetService;
 import com.petdoc.service.TutorService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,10 +28,13 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -41,6 +46,10 @@ import java.util.stream.Collectors;
 public class AuthApiController {
 
     private static final String REDIRECT_DASHBOARD = "/dashboard";
+    /** Header que o Angular envia ao abrir a demonstração (ver entrarComoVisitante). */
+    public static final String HEADER_REQUISICAO_DO_APP = "X-Requested-With";
+    public static final String VALOR_REQUISICAO_DO_APP = "XMLHttpRequest";
+
     private static final String REDIRECT_ONBOARDING_PRIMEIRO_PET = "/dashboard?onboarding=primeiro-pet";
 
     private final TutorRepository tutorRepository;
@@ -48,17 +57,23 @@ public class AuthApiController {
     private final PetService petService;
     private final TutorService tutorService;
     private final DemoService demoService;
+    private final DemoRateLimiter demoRateLimiter;
+
+    @Value("${server.servlet.session.timeout:30m}")
+    Duration timeoutPadraoDaSessao = Duration.ofMinutes(30);
 
     public AuthApiController(TutorRepository tutorRepository,
                              PasswordEncoder passwordEncoder,
                              PetService petService,
                              TutorService tutorService,
-                             DemoService demoService) {
+                             DemoService demoService,
+                             DemoRateLimiter demoRateLimiter) {
         this.tutorRepository = tutorRepository;
         this.passwordEncoder = passwordEncoder;
         this.petService = petService;
         this.tutorService = tutorService;
         this.demoService = demoService;
+        this.demoRateLimiter = demoRateLimiter;
     }
 
     /**
@@ -127,7 +142,14 @@ public class AuthApiController {
 
         if (authentication != null
                 && authentication.isAuthenticated()
-                && authentication.getPrincipal() instanceof Tutor tutor) {
+                && authentication.getPrincipal() instanceof Tutor tutorDaSessao) {
+
+            // Relê do banco: a conta pode ter mudado de nome ou deixado de existir.
+            Optional<Tutor> tutorAtual = tutorRepository.findById(tutorDaSessao.getId());
+            if (tutorAtual.isEmpty()) {
+                return naoAutenticado();
+            }
+            Tutor tutor = tutorAtual.get();
 
             LoginResponseDTO.DadosUsuarioDTO dadosUsuario =
                     LoginResponseDTO.DadosUsuarioDTO.de(tutor);
@@ -141,6 +163,10 @@ public class AuthApiController {
             return ResponseEntity.ok(response);
         }
 
+        return naoAutenticado();
+    }
+
+    private ResponseEntity<ErrorResponseDTO> naoAutenticado() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(new ErrorResponseDTO(
                         HttpStatus.UNAUTHORIZED.value(),
@@ -206,26 +232,62 @@ public class AuthApiController {
      * e já inicia a sessão. A conta é apagada automaticamente depois de algumas horas.
      */
     @PostMapping("/demo")
-    public ResponseEntity<?> entrarComoVisitante(HttpServletRequest request) {
+    public ResponseEntity<?> entrarComoVisitante(
+            @RequestHeader(value = HEADER_REQUISICAO_DO_APP, required = false) String requisicaoDoApp,
+            HttpServletRequest request) {
+        // Sem corpo JSON, um formulário de outro site conseguiria disparar este POST e trocar
+        // a sessão da vítima. Exigir este header força o preflight de CORS, que bloqueia isso.
+        if (!VALOR_REQUISICAO_DO_APP.equals(requisicaoDoApp)) {
+            return erroDemo(HttpStatus.FORBIDDEN, "Requisi\u00E7\u00E3o inv\u00E1lida.", request);
+        }
+
+        // Quem já está numa conta demo válida continua nela, sem criar outra.
+        Optional<Tutor> demoAtual = demoDaSessaoAtual();
+        if (demoAtual.isPresent()) {
+            return ResponseEntity.ok(respostaDemo(demoAtual.get()));
+        }
+
+        if (!demoRateLimiter.tentar(request.getRemoteAddr())) {
+            return erroDemo(HttpStatus.TOO_MANY_REQUESTS,
+                    "Voc\u00EA j\u00E1 abriu v\u00E1rias demonstra\u00E7\u00F5es agora. Tente de novo mais tarde ou crie sua conta.",
+                    request);
+        }
+
         try {
             Tutor tutor = demoService.criarContaDemo();
             iniciarSessao(tutor, request);
 
-            return ResponseEntity.ok(new LoginResponseDTO(
-                    true,
-                    "Bem-vindo \u00E0 demonstra\u00E7\u00E3o do PetDoc!",
-                    REDIRECT_DASHBOARD,
-                    LoginResponseDTO.DadosUsuarioDTO.de(tutor)
-            ));
+            return ResponseEntity.ok(respostaDemo(tutor));
         } catch (DemoService.DemoIndisponivelException e) {
             HttpStatus status = demoService.isHabilitada() ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.NOT_FOUND;
-            return ResponseEntity.status(status).body(new ErrorResponseDTO(
-                    status.value(),
-                    "Demonstra\u00E7\u00E3o indispon\u00EDvel",
-                    e.getMessage(),
-                    request.getRequestURI()
-            ));
+            return erroDemo(status, e.getMessage(), request);
         }
+    }
+
+    private Optional<Tutor> demoDaSessaoAtual() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof Tutor tutor && tutor.isDemo()) {
+            return tutorRepository.findById(tutor.getId());
+        }
+        return Optional.empty();
+    }
+
+    private LoginResponseDTO respostaDemo(Tutor tutor) {
+        return new LoginResponseDTO(
+                true,
+                "Bem-vindo \u00E0 demonstra\u00E7\u00E3o do PetDoc!",
+                REDIRECT_DASHBOARD,
+                LoginResponseDTO.DadosUsuarioDTO.de(tutor)
+        );
+    }
+
+    private ResponseEntity<ErrorResponseDTO> erroDemo(HttpStatus status, String mensagem, HttpServletRequest request) {
+        return ResponseEntity.status(status).body(new ErrorResponseDTO(
+                status.value(),
+                "Demonstra\u00E7\u00E3o indispon\u00EDvel",
+                mensagem,
+                request.getRequestURI()
+        ));
     }
 
     /** Autentica o tutor e guarda o contexto de segurança na sessão HTTP. */
@@ -240,11 +302,19 @@ public class AuthApiController {
         securityContext.setAuthentication(authentication);
         SecurityContextHolder.setContext(securityContext);
 
+        // Proteção contra fixação de sessão: quem já tinha uma sessão recebe um id novo.
+        if (request.getSession(false) != null) {
+            request.changeSessionId();
+        }
         HttpSession session = request.getSession(true);
         session.setAttribute(
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                 securityContext
         );
+        // A sessão demo não sobrevive à conta, que é apagada depois da validade. As demais
+        // voltam ao timeout padrão (changeSessionId mantém o timeout da sessão anterior).
+        Duration duracao = tutor.isDemo() ? Duration.ofHours(demoService.getValidadeHoras()) : timeoutPadraoDaSessao;
+        session.setMaxInactiveInterval((int) Math.min(Integer.MAX_VALUE, duracao.toSeconds()));
     }
 
     private String determinarRedirectUrl(Tutor tutor) {

@@ -240,7 +240,7 @@ class AuthApiControllerTest {
 
     @Test
     void testDemo_CriaContaDeVisitanteEIniciaSessao() throws Exception {
-        MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/api/auth/demo"))
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/api/auth/demo").header("X-Requested-With", "XMLHttpRequest"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sucesso").value(true))
                 .andExpect(jsonPath("$.redirectUrl").value("/dashboard"))
@@ -262,9 +262,150 @@ class AuthApiControllerTest {
 
     @Test
     void testDemo_CadaVisitanteGanhaContaPropria() throws Exception {
-        mockMvc.perform(post("/api/auth/demo")).andExpect(status().isOk());
-        mockMvc.perform(post("/api/auth/demo")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/demo").header("X-Requested-With", "XMLHttpRequest")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/demo").header("X-Requested-With", "XMLHttpRequest")).andExpect(status().isOk());
 
         org.junit.jupiter.api.Assertions.assertEquals(2, tutorRepository.countByDemoTrue());
+    }
+
+    @Autowired
+    private com.petdoc.service.DemoService demoService;
+
+    @Autowired
+    private com.petdoc.security.DemoRateLimiter demoRateLimiter;
+
+    @Test
+    void testDemo_SemHeaderDoApp_Retorna403() throws Exception {
+        mockMvc.perform(post("/api/auth/demo"))
+                .andExpect(status().isForbidden());
+
+        org.junit.jupiter.api.Assertions.assertEquals(0, tutorRepository.countByDemoTrue());
+    }
+
+    @Test
+    void testDemo_SessaoDemoExpiraJuntoComAConta() throws Exception {
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(demo())
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+
+        org.junit.jupiter.api.Assertions.assertEquals(24 * 3600, session.getMaxInactiveInterval());
+    }
+
+    @Test
+    void testDemo_QuemJaEstaNaDemoContinuaNaMesmaConta() throws Exception {
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(demo())
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+
+        mockMvc.perform(demo().session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuario.demo").value(true));
+
+        org.junit.jupiter.api.Assertions.assertEquals(1, tutorRepository.countByDemoTrue());
+    }
+
+    @Test
+    void testDemo_LimitePorIp_Retorna429() throws Exception {
+        Object limiteOriginal = org.springframework.test.util.ReflectionTestUtils.getField(demoRateLimiter, "maxPorIpPorHora");
+        org.springframework.test.util.ReflectionTestUtils.setField(demoRateLimiter, "maxPorIpPorHora", 2);
+        try {
+            String ip = "203.0.113.77";
+            mockMvc.perform(demo().with(r -> { r.setRemoteAddr(ip); return r; })).andExpect(status().isOk());
+            mockMvc.perform(demo().with(r -> { r.setRemoteAddr(ip); return r; })).andExpect(status().isOk());
+            mockMvc.perform(demo().with(r -> { r.setRemoteAddr(ip); return r; }))
+                    .andExpect(status().isTooManyRequests());
+
+            // Outro IP não é afetado
+            mockMvc.perform(demo().with(r -> { r.setRemoteAddr("203.0.113.78"); return r; }))
+                    .andExpect(status().isOk());
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(demoRateLimiter, "maxPorIpPorHora", limiteOriginal);
+        }
+    }
+
+    @Test
+    void testDemo_ContaApagadaEncerraASessao() throws Exception {
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(demo())
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+
+        org.springframework.test.util.ReflectionTestUtils.setField(demoService, "validadeHoras", -1L);
+        try {
+            demoService.limparContasExpiradas();
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(demoService, "validadeHoras", 24L);
+        }
+
+        mockMvc.perform(get("/api/dashboard").session(session))
+                .andExpect(status().isUnauthorized());
+        org.junit.jupiter.api.Assertions.assertTrue(session.isInvalid());
+    }
+
+    @Test
+    void testStatus_ContaRemovidaRetorna401() throws Exception {
+        Tutor tutor = criarTutor("sumiu@example.com");
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequestDTO("sumiu@example.com", "senha123"))))
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+
+        tutorRepository.delete(tutor);
+        tutorRepository.flush();
+
+        mockMvc.perform(get("/api/auth/status").session(session))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void testLogin_DepoisDaDemoVoltaAoTimeoutPadrao() throws Exception {
+        criarTutor("depois.da.demo@example.com");
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(demo())
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+        int timeoutDemo = session.getMaxInactiveInterval();
+
+        mockMvc.perform(post("/api/auth/login")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequestDTO("depois.da.demo@example.com", "senha123"))))
+                .andExpect(status().isOk());
+
+        org.junit.jupiter.api.Assertions.assertNotEquals(timeoutDemo, session.getMaxInactiveInterval());
+    }
+
+    @Test
+    void testLogin_TrocaOIdDaSessaoExistente() throws Exception {
+        criarTutor("fixacao@example.com");
+        MockHttpSession sessaoAnterior = new MockHttpSession();
+        String idAnterior = sessaoAnterior.getId();
+
+        String idNovo = mockMvc.perform(post("/api/auth/login")
+                        .session(sessaoAnterior)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequestDTO("fixacao@example.com", "senha123"))))
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false).getId();
+
+        org.junit.jupiter.api.Assertions.assertNotEquals(idAnterior, idNovo);
+    }
+
+    @Test
+    void testDemo_NaoPodeAlterarDadosDoPerfil() throws Exception {
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(demo())
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession(false);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/perfil/dados")
+                        .session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Outra Pessoa\",\"email\":\"alguem.real@example.com\"}"))
+                .andExpect(status().isForbidden());
+
+        org.junit.jupiter.api.Assertions.assertTrue(tutorRepository.findByEmail("alguem.real@example.com").isEmpty());
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder demo() {
+        return post("/api/auth/demo").header("X-Requested-With", "XMLHttpRequest");
     }
 }
