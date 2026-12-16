@@ -6,6 +6,7 @@ import {
   LucideCircleQuestionMark,
   LucideLayoutDashboard,
   LucideLogOut,
+  LucideSparkles,
   LucideUserRound,
 } from '@lucide/angular';
 import { catchError, map, of } from 'rxjs';
@@ -20,7 +21,7 @@ import { GithubIcon } from './github-icon';
   selector: 'app-shell',
   imports: [
     RouterOutlet, RouterLink, RouterLinkActive, Brand, GithubIcon,
-    LucideLayoutDashboard, LucideCircleQuestionMark, LucideUserRound, LucideLogOut, LucideChevronDown,
+    LucideLayoutDashboard, LucideCircleQuestionMark, LucideUserRound, LucideLogOut, LucideChevronDown, LucideSparkles,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:click)': 'fecharMenuAoClicarFora($event)', '(document:keydown.escape)': 'menuAberto.set(false)' },
@@ -78,6 +79,18 @@ import { GithubIcon } from './github-icon';
         </div>
       </header>
 
+      @if (auth.ehDemo()) {
+        <div class="border-b border-sun-300/60 bg-sun-100/70">
+          <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-2.5 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p class="flex items-center gap-2">
+              <svg lucideSparkles [size]="16" class="shrink-0"></svg>
+              <span><strong>Conta de demonstração.</strong> Fique à vontade para mexer: os dados são apagados automaticamente em até 24h.</span>
+            </p>
+            <button type="button" class="link shrink-0 text-left font-semibold" (click)="criarContaReal()">Criar minha conta de verdade</button>
+          </div>
+        </div>
+      }
+
       <main class="flex-1">
         <router-outlet />
       </main>
@@ -124,6 +137,11 @@ export class Shell {
     if (this.menuAberto() && !this.menu().nativeElement.contains(evento.target as Node)) {
       this.menuAberto.set(false);
     }
+  }
+
+  /** Sai da conta demo e leva direto para o cadastro. */
+  protected criarContaReal(): void {
+    this.auth.logout('/cadastro');
   }
 
   protected async sair(): Promise<void> {

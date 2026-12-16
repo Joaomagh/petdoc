@@ -2,6 +2,7 @@ package com.petdoc.controller.rest;
 
 import com.petdoc.model.Tutor;
 import com.petdoc.repository.TutorRepository;
+import com.petdoc.service.DemoService;
 import com.petdoc.service.PetService;
 import com.petdoc.service.TutorService;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,11 +31,14 @@ class AuthApiControllerUnitTest {
     @Mock
     private TutorService tutorService;
 
+    @Mock
+    private DemoService demoService;
+
     private AuthApiController authApiController;
 
     @BeforeEach
     void setUp() {
-        authApiController = new AuthApiController(tutorRepository, passwordEncoder, petService, tutorService);
+        authApiController = new AuthApiController(tutorRepository, passwordEncoder, petService, tutorService, demoService);
     }
 
     @Test

@@ -31,7 +31,7 @@
       { label: 'Pets', valor: kpis?.totalPets, cor: 'bg-sun-100 text-amber-700', icone: 'paw' },
       { label: 'Vacinas aplicadas', valor: kpis?.vacinasDadas, cor: 'bg-brand-50 text-brand-600', icone: 'syringe' },
       { label: 'Reforços atrasados', valor: kpis?.vacinasVencidas, cor: 'bg-rose-50 text-rose-600', icone: 'alert' },
-      { label: 'Reforços em 30 dias', valor: kpis?.visitasMarcadas, cor: 'bg-sky-50 text-sky-600', icone: 'calendar' }
+      { label: 'Reforços agendados', valor: kpis?.visitasMarcadas, cor: 'bg-sky-50 text-sky-600', icone: 'calendar' }
     ]; track kpi.label) {
       <div class="card flex items-center gap-4 p-4 sm:p-5">
         <span class="grid size-11 shrink-0 place-items-center rounded-xl sm:size-12" [class]="kpi.cor">
@@ -131,7 +131,7 @@
                 <span class="badge-danger"><svg lucideTriangleExclamationPoint [size]="12"></svg> {{ plural(pet.vacinasVencidas, 'atrasada', 'atrasadas') }}</span>
               }
               @if (pet.vacinasProximas > 0) {
-                <span class="badge-warning"><svg lucideClock [size]="12"></svg> {{ plural(pet.vacinasProximas, 'reforço próximo', 'reforços próximos') }}</span>
+                <span class="badge-info"><svg lucideClock [size]="12"></svg> {{ plural(pet.vacinasProximas, 'reforço agendado', 'reforços agendados') }}</span>
               }
               @if (!pet.vacinasVencidas && !pet.vacinasProximas) {
                 @if (pet.totalVacinas) {

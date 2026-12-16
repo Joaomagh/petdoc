@@ -8,7 +8,7 @@
 
 O **PetDoc** ajuda tutores a manter a vacinação de cães e gatos em dia: cadastre seus pets, registre as doses aplicadas, acompanhe o que está próximo de vencer e receba lembretes por e-mail antes do reforço. A carteira de vacinação pode ser baixada em PDF.
 
-> 🚀 **Deploy:** _em breve_ (Oracle Cloud)
+> 🚀 **Deploy:** _em breve_ (Oracle Cloud). Para explorar sem criar conta, use **"Testar sem cadastro"**: uma conta de demonstração com pets e vacinas de exemplo, apagada automaticamente em 24h.
 
 ## Funcionalidades
 
@@ -20,6 +20,7 @@ O **PetDoc** ajuda tutores a manter a vacinação de cães e gatos em dia: cadas
 - Lembretes automáticos por e-mail (15, 7, 1 dia antes e no dia)
 - Carteira digital de vacinação em PDF
 - Perfil do tutor e central de ajuda
+- Conta de demonstração: cada visitante ganha uma conta própria com dados de exemplo (vacina atrasada, reforços agendados e histórico), sem e-mails e com limpeza automática
 
 ## Prints
 
@@ -89,6 +90,7 @@ cd frontend && npx ng test --watch=false
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SENDER` | SendGrid | SMTP dos lembretes |
 | `LEMBRETES_CRON` | `0 0 8 * * *` | Quando os lembretes rodam |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Origens liberadas no CORS |
+| `DEMO_HABILITADA` / `DEMO_VALIDADE_HORAS` / `DEMO_MAX_CONTAS` | `true` / `24` / `500` | Conta de demonstração: liga/desliga, quanto tempo dura e limite de contas ativas |
 
 ## Deploy (Oracle Cloud)
 

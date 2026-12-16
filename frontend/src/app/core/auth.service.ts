@@ -12,6 +12,7 @@ export class AuthService {
   readonly usuario = signal<Usuario | null>(null);
   readonly logado = computed(() => this.usuario() !== null);
   readonly primeiroNome = computed(() => this.usuario()?.nome?.split(' ')[0] ?? '');
+  readonly ehDemo = computed(() => this.usuario()?.demo === true);
 
   private verificacao$: Observable<boolean> | null = null;
 
@@ -34,15 +35,23 @@ export class AuthService {
       .pipe(tap((res) => this.usuario.set(res.usuario)));
   }
 
+  /** Cria uma conta de visitante com dados de exemplo e já entra nela. */
+  entrarComoDemo(): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>('/api/auth/demo', null)
+      .pipe(tap((res) => this.usuario.set(res.usuario)));
+  }
+
   registrar(nome: string, email: string, senha: string): Observable<RegistroResponse> {
     return this.http.post<RegistroResponse>('/api/auth/registro', { nome, email, senha });
   }
 
-  logout(): void {
-    this.http.post('/logout', null).subscribe({
-      complete: () => this.encerrarLocalmente(),
-      error: () => this.encerrarLocalmente(),
-    });
+  logout(destino = '/login'): void {
+    const encerrar = () => {
+      this.usuario.set(null);
+      this.router.navigateByUrl(destino);
+    };
+    this.http.post('/logout', null).subscribe({ complete: encerrar, error: encerrar });
   }
 
   /** Chamado quando a API responde 401 (sessão expirada) ou após logout. */

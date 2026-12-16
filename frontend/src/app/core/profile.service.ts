@@ -16,7 +16,7 @@ export class ProfileService {
   atualizarDados(nome: string, email: string): Observable<PerfilResponse> {
     return this.http
       .put<PerfilResponse>('/api/perfil/dados', { nome, email })
-      .pipe(tap((res) => res.dados && this.auth.usuario.set(res.dados)));
+      .pipe(tap((res) => res.dados && this.auth.usuario.update((atual) => ({ ...atual, ...res.dados! }))));
   }
 
   alterarSenha(senhaAtual: string, novaSenha: string): Observable<PerfilResponse> {
