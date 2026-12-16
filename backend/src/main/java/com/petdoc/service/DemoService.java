@@ -18,9 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Contas de demonstração ("Entrar como visitante").
@@ -69,6 +72,10 @@ public class DemoService {
         return habilitada;
     }
 
+    public long getValidadeHoras() {
+        return validadeHoras;
+    }
+
     /**
      * Cria uma conta de visitante com dados de exemplo.
      *
@@ -89,7 +96,7 @@ public class DemoService {
 
         Tutor tutor = new Tutor();
         tutor.setNome("Visitante");
-        tutor.setEmail("visitante-" + UUID.randomUUID().toString().substring(0, 8) + "@" + DOMINIO_EMAIL);
+        tutor.setEmail("visitante-" + UUID.randomUUID() + "@" + DOMINIO_EMAIL);
         // Senha aleatória e descartada: a conta só é acessada pela sessão criada agora.
         tutor.setSenha(passwordEncoder.encode(UUID.randomUUID().toString()));
         tutor.setRole("USER");
@@ -121,20 +128,21 @@ public class DemoService {
      * demo sempre mostra uma vacina atrasada, reforços chegando e doses em dia.
      */
     void criarDadosDeExemplo(Tutor tutor, LocalDate hoje) {
+        Map<String, Map<String, VacinaModelo>> catalogo = new HashMap<>();
         Pet thor = pet(tutor, "Thor", "Cachorro", "Golden Retriever", hoje.minusYears(3).minusMonths(2));
-        vacina(thor, "V10 Polivalente", hoje.minusDays(400), hoje.minusDays(35), "VX-2291");
-        vacina(thor, "V10 Polivalente", hoje.minusDays(35), hoje.plusDays(330), "VX-3107");
-        vacina(thor, "Raiva", hoje.minusDays(350), hoje.plusDays(15), "RB-1180");
-        vacina(thor, "Giárdia", hoje.minusDays(200), hoje.minusDays(20), "GD-0457");
+        vacina(catalogo, thor, "V10 Polivalente", hoje.minusDays(400), hoje.minusDays(35), "VX-2291");
+        vacina(catalogo, thor, "V10 Polivalente", hoje.minusDays(35), hoje.plusDays(330), "VX-3107");
+        vacina(catalogo, thor, "Raiva", hoje.minusDays(350), hoje.plusDays(15), "RB-1180");
+        vacina(catalogo, thor, "Giárdia", hoje.minusDays(200), hoje.minusDays(20), "GD-0457");
 
         Pet mia = pet(tutor, "Mia", "Gato", "Siamês", hoje.minusYears(1).minusMonths(4));
-        vacina(mia, "V4 Felina (Quádrupla)", hoje.minusDays(60), hoje.plusDays(305), "FL-7720");
-        vacina(mia, "Raiva", hoje.minusDays(30), hoje.plusDays(335), "RB-1342");
-        vacina(mia, "Leucemia Felina (FeLV)", hoje.minusDays(90), hoje.plusDays(275), null);
+        vacina(catalogo, mia, "V4 Felina (Quádrupla)", hoje.minusDays(60), hoje.plusDays(305), "FL-7720");
+        vacina(catalogo, mia, "Raiva", hoje.minusDays(30), hoje.plusDays(335), "RB-1342");
+        vacina(catalogo, mia, "Leucemia Felina (FeLV)", hoje.minusDays(90), hoje.plusDays(275), null);
 
         Pet pacoca = pet(tutor, "Paçoca", "Cachorro", "Vira-lata (SRD)", hoje.minusMonths(4));
-        vacina(pacoca, "V10 Polivalente", hoje.minusDays(50), hoje.minusDays(25), "VX-3001");
-        vacina(pacoca, "V10 Polivalente", hoje.minusDays(25), hoje.plusDays(3), "VX-3150");
+        vacina(catalogo, pacoca, "V10 Polivalente", hoje.minusDays(50), hoje.minusDays(25), "VX-3001");
+        vacina(catalogo, pacoca, "V10 Polivalente", hoje.minusDays(25), hoje.plusDays(3), "VX-3150");
     }
 
     private Pet pet(Tutor tutor, String nome, String especie, String raca, LocalDate nascimento) {
@@ -147,22 +155,23 @@ public class DemoService {
         return petRepository.save(pet);
     }
 
-    private void vacina(Pet pet, String nomeModelo, LocalDate aplicacao, LocalDate reforco, String lote) {
+    private void vacina(Map<String, Map<String, VacinaModelo>> catalogo, Pet pet, String nomeModelo,
+                        LocalDate aplicacao, LocalDate reforco, String lote) {
         Vacina vacina = new Vacina();
         vacina.setPet(pet);
         vacina.setDataAplicacao(aplicacao);
         vacina.setDataReforco(reforco);
         vacina.setLote(lote);
-        buscarModelo(pet.getEspecie(), nomeModelo).ifPresentOrElse(
+        Optional.ofNullable(modelosDaEspecie(catalogo, pet.getEspecie()).get(nomeModelo)).ifPresentOrElse(
                 vacina::setVacinaModelo,
                 () -> vacina.setNomeCustomizado(nomeModelo));
         vacinaRepository.save(vacina);
     }
 
-    private Optional<VacinaModelo> buscarModelo(String especie, String nome) {
-        return vacinaModeloRepository.findByEspecieOrderByTipoAscNomeAsc(especie).stream()
-                .filter(modelo -> modelo.getNome().equals(nome))
-                .findFirst();
+    /** Carrega o catálogo de vacinas de cada espécie uma única vez por conta demo. */
+    private Map<String, VacinaModelo> modelosDaEspecie(Map<String, Map<String, VacinaModelo>> catalogo, String especie) {
+        return catalogo.computeIfAbsent(especie, e -> vacinaModeloRepository.findByEspecieOrderByTipoAscNomeAsc(e).stream()
+                .collect(Collectors.toMap(VacinaModelo::getNome, modelo -> modelo, (primeiro, outro) -> primeiro)));
     }
 
     /** A demo está desligada ou lotada. */

@@ -94,6 +94,10 @@ public class ProfileApiController {
 
         try {
             Tutor tutor = usuarioLogadoService.getTutorAutenticado();
+            if (tutor.isDemo()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(ProfileResponseDTO.erro("Contas de demonstra\u00E7\u00E3o n\u00E3o podem alterar dados. Crie sua conta para personalizar o perfil."));
+            }
 
             // Verifica se o e-mail já está em uso por outro usuário
             if (!tutor.getEmail().equals(dto.email())) {
@@ -150,6 +154,10 @@ public class ProfileApiController {
 
         try {
             Tutor tutor = usuarioLogadoService.getTutorAutenticado();
+            if (tutor.isDemo()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(ProfileResponseDTO.erro("Contas de demonstra\u00E7\u00E3o n\u00E3o podem alterar dados. Crie sua conta para personalizar o perfil."));
+            }
 
             // Verifica se a senha atual está correta
             if (!passwordEncoder.matches(dto.senhaAtual(), tutor.getPassword())) {

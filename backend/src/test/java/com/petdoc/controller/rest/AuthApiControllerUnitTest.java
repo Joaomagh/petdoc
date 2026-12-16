@@ -2,6 +2,7 @@ package com.petdoc.controller.rest;
 
 import com.petdoc.model.Tutor;
 import com.petdoc.repository.TutorRepository;
+import com.petdoc.security.DemoRateLimiter;
 import com.petdoc.service.DemoService;
 import com.petdoc.service.PetService;
 import com.petdoc.service.TutorService;
@@ -34,11 +35,14 @@ class AuthApiControllerUnitTest {
     @Mock
     private DemoService demoService;
 
+    @Mock
+    private DemoRateLimiter demoRateLimiter;
+
     private AuthApiController authApiController;
 
     @BeforeEach
     void setUp() {
-        authApiController = new AuthApiController(tutorRepository, passwordEncoder, petService, tutorService, demoService);
+        authApiController = new AuthApiController(tutorRepository, passwordEncoder, petService, tutorService, demoService, demoRateLimiter);
     }
 
     @Test
