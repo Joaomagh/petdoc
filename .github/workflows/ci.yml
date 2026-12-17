@@ -64,6 +64,7 @@ jobs:
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
@@ -81,7 +82,11 @@ jobs:
           docker run -d --name db --network e2e \
             -e POSTGRES_DB=petdoc_db -e POSTGRES_USER=petdoc -e POSTGRES_PASSWORD=e2e \
             postgres:16-alpine
-          until docker exec db pg_isready -U petdoc -d petdoc_db >/dev/null 2>&1; do sleep 1; done
+          for i in $(seq 1 60); do
+            docker exec db pg_isready -U petdoc -d petdoc_db >/dev/null 2>&1 && break
+            [ "$i" = 60 ] && { docker logs db; exit 1; }
+            sleep 1
+          done
           docker run -d --name app --network e2e -p 8080:8080 \
             -e DB_URL=jdbc:postgresql://db:5432/petdoc_db -e DB_USERNAME=petdoc -e DB_PASSWORD=e2e \
             -e APP_URL=http://localhost:8080 -e DEMO_MAX_POR_IP_HORA=1000 \

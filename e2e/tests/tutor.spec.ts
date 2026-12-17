@@ -42,7 +42,7 @@ test('tutor cria conta, entra, cadastra pet e registra vacina', async ({ page })
   await expect(vacina.locator('option').nth(2)).toBeAttached();
   const primeiraOpcao = await vacina.locator('optgroup option').first().textContent();
   await vacina.selectOption({ label: primeiraOpcao!.trim() });
-  await dialogoVacina.getByLabel('Data de aplicação').fill(new Date().toISOString().slice(0, 10));
+  await dialogoVacina.getByLabel('Data de aplicação').fill(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Fortaleza' }));
   await dialogoVacina.getByRole('button', { name: '1 ano' }).click();
   await dialogoVacina.getByRole('button', { name: /Salvar vacina/i }).click();
   await expect(dialogoVacina).toBeHidden();
