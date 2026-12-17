@@ -108,6 +108,70 @@
   @apply font-semibold text-brand-700 underline-offset-4 hover:underline;
 }
 
+/* =========================================================================
+   Carteirinha: a tela do pet imita a carteira de vacinação de papel
+   (capa com costura, folha pautada, etiqueta do frasco e carimbo do veterinário).
+   ========================================================================= */
+@theme {
+  --color-papel: #fbf8f0;
+  --color-pauta: #e9e3d3;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+}
+
+/* Capa: lombada costurada à esquerda. */
+@utility capa {
+  @apply relative overflow-hidden rounded-2xl bg-brand-800 text-white shadow-lift;
+  background-image:
+    radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 0.10), transparent 60%),
+    linear-gradient(90deg, rgb(0 0 0 / 0.22) 0 22px, transparent 22px);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 14px auto 14px 10px;
+    border-left: 2px dashed rgb(255 255 255 / 0.35);
+  }
+}
+
+/* Folha pautada da carteira. */
+@utility folha {
+  @apply rounded-2xl bg-papel ring-1 ring-pauta shadow-soft;
+}
+
+/* Campo de ficha: rótulo pequeno com valor sobre uma linha pontilhada. */
+@utility ficha {
+  @apply border-b border-dotted pb-1;
+}
+
+/* Etiqueta do frasco colada na carteira. */
+@utility selo {
+  @apply relative rounded-md bg-white px-3.5 py-3 ring-1 ring-slate-900/10;
+  box-shadow: 0 1px 0 rgb(16 24 40 / 0.06), 0 6px 14px -8px rgb(16 24 40 / 0.35);
+  /* Faixa de código de barras decorativa na lateral. */
+  &::after {
+    content: '';
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: 14px;
+    opacity: 0.18;
+    background: repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 3px, currentColor 3px 5px, transparent 5px 6px);
+  }
+}
+
+/* Carimbo do veterinário: borda dupla, letras espaçadas, levemente torto. */
+@utility carimbo {
+  @apply inline-block rounded-md border-2 px-2.5 py-1 font-mono text-[11px] font-bold tracking-[0.14em] uppercase whitespace-nowrap;
+  rotate: -4deg;
+  box-shadow: inset 0 0 0 2px var(--color-papel), inset 0 0 0 3px currentColor;
+  mix-blend-mode: multiply;
+}
+@utility carimbo-danger { @apply carimbo border-rose-600 text-rose-600; }
+@utility carimbo-warning { @apply carimbo border-amber-600 text-amber-700; }
+@utility carimbo-info { @apply carimbo border-sky-700 text-sky-700; }
+@utility carimbo-success { @apply carimbo border-brand-700 text-brand-700; }
+@utility carimbo-neutral { @apply carimbo border-slate-500 text-slate-500; }
+
 html {
   scroll-behavior: smooth;
 }

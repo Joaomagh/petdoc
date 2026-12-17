@@ -19,121 +19,125 @@
     }
     @default {
       @let d = dados()!;
-      <!-- Cabeçalho do pet -->
-      <section class="card animate-fade-up relative mt-6 overflow-hidden p-6 sm:p-8">
-        <div class="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-brand-100/60 blur-2xl"></div>
-        <div class="relative flex flex-col gap-6 sm:flex-row sm:items-center">
-          <app-pet-avatar [especie]="d.pet.especie" [tamanho]="80" />
-          <div class="min-w-0 flex-1">
-            <h1 class="truncate text-3xl font-extrabold tracking-tight">{{ d.pet.nome }}</h1>
-            <div class="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted">
-              <span class="flex items-center gap-1.5"><svg lucideTag [size]="15"></svg> {{ d.pet.especie }}{{ d.pet.raca ? ' · ' + d.pet.raca : '' }}</span>
-              @if (d.pet.idadeFormatada) {
-                <span class="flex items-center gap-1.5"><svg lucideCake [size]="15"></svg> {{ d.pet.idadeFormatada }} <span class="text-slate-400">({{ formatarData(d.pet.dataNascimento) }})</span></span>
-              }
-            </div>
-          </div>
-          <div class="flex flex-col gap-2 sm:flex-row">
-            <button type="button" class="btn-secondary" (click)="baixarCarteira()" [disabled]="gerandoPdf()">
-              @if (gerandoPdf()) { <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg> Gerando... }
-              @else { <svg lucideFileDown [size]="18"></svg> Carteira em PDF }
-            </button>
-            <button type="button" class="btn-primary" (click)="modoForm.set({ tipo: 'nova' })">
-              <svg lucidePlus [size]="18"></svg> Adicionar vacina
-            </button>
-          </div>
+      <!-- Capa da carteirinha -->
+      <section class="capa animate-fade-up mt-6 py-6 pr-6 pl-12 sm:py-8 sm:pr-8 sm:pl-14">
+        <p class="font-mono text-[11px] font-semibold tracking-[0.2em] text-brand-200 uppercase">
+          Carteira de vacinação <span class="text-brand-300/70">· Nº {{ numeroRegistro(d.pet.id) }}</span>
+        </p>
+        <div class="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-5 sm:gap-x-7 sm:gap-y-4">
+          <span class="w-fit -rotate-2 rounded-md bg-white p-1.5 shadow-lift sm:row-span-2">
+            <app-pet-avatar [especie]="d.pet.especie" [tamanho]="84" />
+          </span>
+          <h1 class="truncate self-end text-3xl font-extrabold tracking-tight sm:text-4xl">{{ d.pet.nome }}</h1>
+          <dl class="col-span-2 grid sm:col-span-1 sm:col-start-2 grid-cols-2 gap-x-6 gap-y-3 text-sm lg:grid-cols-4">
+            <div class="ficha border-white/30"><dt class="text-[11px] tracking-wider text-brand-200 uppercase">Espécie</dt><dd class="font-semibold">{{ d.pet.especie }}</dd></div>
+            <div class="ficha border-white/30"><dt class="text-[11px] tracking-wider text-brand-200 uppercase">Raça</dt><dd class="truncate font-semibold">{{ d.pet.raca || '—' }}</dd></div>
+            <div class="ficha border-white/30"><dt class="text-[11px] tracking-wider text-brand-200 uppercase">Nascimento</dt><dd class="font-semibold">{{ d.pet.dataNascimento ? formatarData(d.pet.dataNascimento) : '—' }}</dd></div>
+            <div class="ficha border-white/30"><dt class="text-[11px] tracking-wider text-brand-200 uppercase">Idade</dt><dd class="font-semibold">{{ d.pet.idadeFormatada || '—' }}</dd></div>
+          </dl>
         </div>
-
-        <dl class="relative mt-8 grid grid-cols-2 gap-3 border-t border-slate-100 pt-6 sm:grid-cols-4">
-          <div><dt class="text-xs font-medium text-muted">Doses registradas</dt><dd class="text-2xl font-extrabold tabular-nums">{{ resumo().doses }}</dd></div>
-          <div><dt class="text-xs font-medium text-muted">Vacinas diferentes</dt><dd class="text-2xl font-extrabold tabular-nums">{{ resumo().vacinas }}</dd></div>
-          <div><dt class="text-xs font-medium text-muted">Reforços pendentes</dt><dd class="text-2xl font-extrabold tabular-nums" [class.text-rose-600]="resumo().atrasadas">{{ resumo().atrasadas }}</dd></div>
-          <div><dt class="text-xs font-medium text-muted">Reforços agendados</dt><dd class="text-2xl font-extrabold tabular-nums" [class.text-sky-600]="resumo().agendadas">{{ resumo().agendadas }}</dd></div>
-        </dl>
+        <div class="mt-7 flex flex-col gap-2 border-t border-white/15 pt-6 sm:flex-row sm:items-center">
+          <p class="flex-1 text-sm text-brand-100">
+            <span class="font-bold text-white tabular-nums">{{ resumo().doses }}</span> {{ resumo().doses === 1 ? 'dose registrada' : 'doses registradas' }}
+            em <span class="font-bold text-white tabular-nums">{{ resumo().vacinas }}</span> {{ resumo().vacinas === 1 ? 'vacina' : 'vacinas' }}
+            @if (resumo().atrasadas) { · <span class="font-bold text-rose-200">{{ resumo().atrasadas }} {{ resumo().atrasadas === 1 ? 'pendente' : 'pendentes' }}</span> }
+            @if (resumo().agendadas) { · <span class="font-bold text-white">{{ resumo().agendadas }} {{ resumo().agendadas === 1 ? 'agendada' : 'agendadas' }}</span> }
+          </p>
+          <button type="button" class="btn bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20" (click)="baixarCarteira()" [disabled]="gerandoPdf()">
+            @if (gerandoPdf()) { <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg> Gerando... }
+            @else { <svg lucideFileDown [size]="18"></svg> Carteira em PDF }
+          </button>
+          <button type="button" class="btn bg-white text-brand-800 hover:bg-brand-50" (click)="modoForm.set({ tipo: 'nova' })">
+            <svg lucidePlus [size]="18"></svg> Adicionar vacina
+          </button>
+        </div>
       </section>
 
-      <!-- Histórico -->
+      <!-- Folha de vacinas -->
       <section class="mt-10">
-        <h2 class="flex items-center gap-2 text-xl font-bold"><svg lucideSyringe [size]="20" class="text-brand-600"></svg> Histórico de vacinas</h2>
+        <h2 class="flex items-center gap-2 text-xl font-bold"><svg lucideSyringe [size]="20" class="text-brand-600"></svg> Vacinas aplicadas</h2>
 
         @if (!d.vacinaGroups.length) {
-          <div class="card mt-5 flex flex-col items-center px-6 py-14 text-center">
-            <span class="grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-600"><svg lucideSyringe [size]="26"></svg></span>
-            <h3 class="mt-4 text-lg font-bold">Nenhuma vacina registrada</h3>
+          <div class="folha mt-5 flex flex-col items-center px-6 py-14 text-center">
+            <span class="carimbo-neutral text-xs">Em branco</span>
+            <h3 class="mt-5 text-lg font-bold">Nenhuma vacina registrada</h3>
             <p class="mt-1 max-w-sm text-sm text-muted">Adicione as vacinas que {{ d.pet.nome }} já tomou para acompanhar os próximos reforços.</p>
             <button type="button" class="btn-primary mt-6" (click)="modoForm.set({ tipo: 'nova' })"><svg lucidePlus [size]="18"></svg> Registrar primeira vacina</button>
           </div>
         } @else {
-          <div class="mt-5 space-y-4">
-            @for (grupo of d.vacinaGroups; track grupo.key) {
+          <div class="folha mt-5 divide-y divide-dashed divide-pauta">
+            <p class="hidden grid-cols-[15rem_1fr_1fr_9rem] gap-6 px-6 py-3 font-mono text-[11px] font-semibold tracking-[0.14em] text-muted uppercase md:grid">
+              <span>Vacina</span><span>Aplicação</span><span>Próximo reforço</span><span class="text-right">Situação</span>
+            </p>
+            @for (grupo of d.vacinaGroups; track grupo.key; let i = $index) {
               @let status = statusDoGrupo(grupo.statusGrupo);
+              @let ultima = ultimaDose(grupo);
               @let anteriores = dosesAnteriores(grupo);
-              <article class="card overflow-hidden">
-                <header class="flex flex-wrap items-center gap-3 px-5 pt-5 sm:px-6">
-                  <h3 class="min-w-0 flex-1 truncate text-lg font-bold" [title]="grupo.nomeVacina">{{ grupo.nomeVacina }}</h3>
-                  <span class="badge-neutral">{{ grupo.totalDoses }} {{ grupo.totalDoses === 1 ? 'dose' : 'doses' }}</span>
-                  <span [class]="status.classe">{{ status.label }}</span>
-                </header>
+              <article class="px-4 py-5 sm:px-6">
+                <div class="grid grid-cols-2 items-center gap-x-6 gap-y-4 md:grid-cols-[15rem_1fr_1fr_9rem]">
+                  <header class="selo col-span-2 text-ink md:col-span-1" [style.rotate]="inclinacao(i)">
+                    <span class="block font-mono text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">{{ grupo.totalDoses }} {{ grupo.totalDoses === 1 ? 'dose' : 'doses' }}</span>
+                    <h3 class="mt-0.5 truncate pr-6 font-bold" [title]="grupo.nomeVacina">{{ grupo.nomeVacina }}</h3>
+                    <span class="mt-1 block truncate pr-6 font-mono text-[11px] text-muted">{{ ultima?.lote ? 'Lote ' + ultima!.lote : 'Lote não informado' }}</span>
+                  </header>
+
+                  <p class="text-sm">
+                    <span class="block text-xs text-muted md:hidden">Aplicação</span>
+                    <span class="font-semibold tabular-nums">{{ ultima ? formatarData(ultima.dataAplicacao) : '—' }}</span>
+                  </p>
+
+                  <p class="text-sm">
+                    <span class="block text-xs text-muted md:hidden">Próximo reforço</span>
+                    @if (grupo.proximaDose; as dose) {
+                      <span class="font-semibold tabular-nums" [class.text-rose-700]="dose.podeConcluirReforco">{{ formatarData(dose.dataReforco) }}</span>
+                      <span class="block text-xs text-muted">{{ descreverPrazo(dose.dataReforco) }}</span>
+                    } @else {
+                      <span class="text-muted">Sem reforço pendente</span>
+                    }
+                  </p>
+
+                  <div class="col-span-2 flex items-center gap-2 md:col-span-1 md:justify-end">
+                    <span [class]="carimbo(grupo.statusGrupo)">{{ status.label }}</span>
+                  </div>
+                </div>
 
                 @if (grupo.proximaDose; as dose) {
-                  <div class="mx-5 mt-4 rounded-xl p-4 sm:mx-6" [class]="dose.podeConcluirReforco ? 'bg-rose-50/70 ring-1 ring-rose-600/10' : 'bg-slate-50'">
-                    <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-                      <div class="grid flex-1 grid-cols-2 gap-4 text-sm">
-                        <div class="flex gap-2.5">
-                          <svg lucideCalendarCheck [size]="18" class="mt-0.5 shrink-0 text-muted"></svg>
-                          <div><p class="text-xs text-muted">Última dose</p><p class="font-semibold">{{ formatarData(dose.dataAplicacao) }}</p></div>
-                        </div>
-                        <div class="flex gap-2.5">
-                          <svg lucideCalendarClock [size]="18" class="mt-0.5 shrink-0" [class]="dose.podeConcluirReforco ? 'text-rose-600' : 'text-sky-600'"></svg>
-                          <div>
-                            <p class="text-xs text-muted">Próximo reforço</p>
-                            <p class="font-semibold">{{ formatarData(dose.dataReforco) }} <span class="font-normal text-muted">· {{ descreverPrazo(dose.dataReforco) }}</span></p>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="flex items-center gap-1">
-                        @if (dose.podeConcluirReforco) {
-                          <button type="button" class="btn-primary mr-1 py-2" (click)="modoForm.set({ tipo: 'reforco', vacina: dose })">
-                            <svg lucideCircleCheck [size]="17"></svg> Registrar reforço
-                          </button>
-                        }
-                        <button type="button" class="btn-icon" (click)="modoForm.set({ tipo: 'editar', vacina: dose })" title="Editar dose" aria-label="Editar dose"><svg lucidePencil [size]="17"></svg></button>
-                        <button type="button" class="btn-icon-danger" (click)="excluir(dose)" title="Excluir dose" aria-label="Excluir dose"><svg lucideTrash [size]="17"></svg></button>
-                      </div>
-                    </div>
-                    @if (!dose.podeConcluirReforco) {
-                      <p class="mt-3 text-xs text-muted">O registro do reforço fica disponível a partir de {{ formatarData(dose.dataReforco) }}.</p>
+                  <div class="mt-4 flex flex-wrap items-center justify-end gap-1">
+                    @if (dose.podeConcluirReforco) {
+                      <button type="button" class="btn-primary mr-auto py-2 md:mr-1" (click)="modoForm.set({ tipo: 'reforco', vacina: dose })">
+                        <svg lucideCircleCheck [size]="17"></svg> Registrar reforço
+                      </button>
+                    } @else {
+                      <p class="mr-auto text-xs text-muted">O registro do reforço fica disponível a partir de {{ formatarData(dose.dataReforco) }}.</p>
                     }
+                    <button type="button" class="btn-icon" (click)="modoForm.set({ tipo: 'editar', vacina: dose })" title="Editar dose" aria-label="Editar dose"><svg lucidePencil [size]="17"></svg></button>
+                    <button type="button" class="btn-icon-danger" (click)="excluir(dose)" title="Excluir dose" aria-label="Excluir dose"><svg lucideTrash [size]="17"></svg></button>
                   </div>
                 }
 
                 @if (anteriores.length) {
-                  <div class="mt-4 border-t border-slate-100">
-                    <button type="button" class="flex w-full items-center justify-between px-5 py-3 text-sm font-semibold text-muted transition hover:bg-slate-50 hover:text-ink sm:px-6"
-                      (click)="alternar(grupo.key)" [attr.aria-expanded]="!!expandidos()[grupo.key]">
-                      {{ grupo.proximaDose ? 'Doses anteriores' : 'Histórico de doses' }} ({{ anteriores.length }})
-                      <svg lucideChevronDown [size]="18" class="transition" [class.rotate-180]="expandidos()[grupo.key]"></svg>
-                    </button>
-                    @if (expandidos()[grupo.key]) {
-                      <ul class="divide-y divide-slate-100 border-t border-slate-100">
-                        @for (dose of anteriores; track dose.id) {
-                          @let st = statusDaDose(dose);
-                          <li class="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3.5 text-sm sm:px-6">
-                            <span class="flex min-w-36 items-center gap-2"><svg lucideCalendarCheck [size]="16" class="text-muted"></svg> {{ formatarData(dose.dataAplicacao) }}</span>
-                            @if (dose.lote) { <span class="flex items-center gap-2 text-muted"><svg lucideBarcode [size]="16"></svg> {{ dose.lote }}</span> }
-                            <span class="flex-1"></span>
-                            <span [class]="st.classe">{{ st.label }}{{ dose.statusReforco === 'CONCLUIDO' && dose.dataConclusaoReforco ? ' em ' + formatarData(dose.dataConclusaoReforco) : '' }}</span>
-                            <span class="flex">
-                              <button type="button" class="btn-icon size-8" (click)="modoForm.set({ tipo: 'editar', vacina: dose })" aria-label="Editar dose"><svg lucidePencil [size]="15"></svg></button>
-                              <button type="button" class="btn-icon-danger size-8" (click)="excluir(dose)" aria-label="Excluir dose"><svg lucideTrash [size]="15"></svg></button>
-                            </span>
-                          </li>
-                        }
-                      </ul>
-                    }
-                  </div>
-                } @else {
-                  <div class="h-5"></div>
+                  <button type="button" class="mt-3 flex items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-ink"
+                    (click)="alternar(grupo.key)" [attr.aria-expanded]="!!expandidos()[grupo.key]">
+                    {{ grupo.proximaDose ? 'Doses anteriores' : 'Histórico de doses' }} ({{ anteriores.length }})
+                    <svg lucideChevronDown [size]="16" class="transition" [class.rotate-180]="expandidos()[grupo.key]"></svg>
+                  </button>
+                  @if (expandidos()[grupo.key]) {
+                    <ul class="mt-2 divide-y divide-dashed divide-pauta rounded-lg bg-white/70 ring-1 ring-pauta">
+                      @for (dose of anteriores; track dose.id) {
+                        @let st = statusDaDose(dose);
+                        <li class="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
+                          <span class="flex min-w-36 items-center gap-2 tabular-nums"><svg lucideCalendarCheck [size]="16" class="text-muted"></svg> {{ formatarData(dose.dataAplicacao) }}</span>
+                          @if (dose.lote) { <span class="flex items-center gap-2 font-mono text-xs text-muted"><svg lucideBarcode [size]="16"></svg> {{ dose.lote }}</span> }
+                          <span class="flex-1"></span>
+                          <span [class]="st.classe">{{ st.label }}{{ dose.statusReforco === 'CONCLUIDO' && dose.dataConclusaoReforco ? ' em ' + formatarData(dose.dataConclusaoReforco) : '' }}</span>
+                          <span class="flex">
+                            <button type="button" class="btn-icon size-8" (click)="modoForm.set({ tipo: 'editar', vacina: dose })" aria-label="Editar dose"><svg lucidePencil [size]="15"></svg></button>
+                            <button type="button" class="btn-icon-danger size-8" (click)="excluir(dose)" aria-label="Excluir dose"><svg lucideTrash [size]="15"></svg></button>
+                          </span>
+                        </li>
+                      }
+                    </ul>
+                  }
                 }
               </article>
             }
