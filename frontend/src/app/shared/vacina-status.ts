@@ -21,6 +21,13 @@ export function statusDoGrupo(status: StatusGrupo | null | undefined): StatusMet
   }
 }
 
+/** O backend grava "Não Informado" quando o lote fica em branco: na tela isso é lote vazio. */
+export function loteInformado(lote: string | null | undefined): string | null {
+  const valor = lote?.trim();
+  if (!valor || valor.localeCompare('não informado', 'pt-BR', { sensitivity: 'base' }) === 0) return null;
+  return valor;
+}
+
 export function statusDaDose(vacina: Vacina): StatusMeta {
   if (vacina.statusReforco === 'CONCLUIDO') return { label: 'Reforço concluído', classe: 'badge-success' };
   if (vacina.statusReforco === 'PENDENTE') {

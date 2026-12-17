@@ -31,7 +31,7 @@
           <h1 class="truncate self-end text-3xl font-extrabold tracking-tight sm:text-4xl">{{ d.pet.nome }}</h1>
           <dl class="col-span-2 grid sm:col-span-1 sm:col-start-2 grid-cols-2 gap-x-6 gap-y-3 text-sm lg:grid-cols-4">
             <div class="ficha border-white/30"><dt class="text-[11px] tracking-wider text-brand-200 uppercase">Espécie</dt><dd class="font-semibold">{{ d.pet.especie }}</dd></div>
-            <div class="ficha border-white/30"><dt class="text-[11px] tracking-wider text-brand-200 uppercase">Raça</dt><dd class="truncate font-semibold">{{ d.pet.raca || '—' }}</dd></div>
+            <div class="ficha border-white/30"><dt class="text-[11px] tracking-wider text-brand-200 uppercase">Raça</dt><dd class="truncate font-semibold">{{ d.pet.raca || 'Sem raça definida' }}</dd></div>
             <div class="ficha border-white/30"><dt class="text-[11px] tracking-wider text-brand-200 uppercase">Nascimento</dt><dd class="font-semibold">{{ d.pet.dataNascimento ? formatarData(d.pet.dataNascimento) : '—' }}</dd></div>
             <div class="ficha border-white/30"><dt class="text-[11px] tracking-wider text-brand-200 uppercase">Idade</dt><dd class="font-semibold">{{ d.pet.idadeFormatada || '—' }}</dd></div>
           </dl>
@@ -78,7 +78,7 @@
                   <header class="selo col-span-2 text-ink md:col-span-1" [style.rotate]="inclinacao(i)">
                     <span class="block font-mono text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">{{ grupo.totalDoses }} {{ grupo.totalDoses === 1 ? 'dose' : 'doses' }}</span>
                     <h3 class="mt-0.5 truncate pr-6 font-bold" [title]="grupo.nomeVacina">{{ grupo.nomeVacina }}</h3>
-                    <span class="mt-1 block truncate pr-6 font-mono text-[11px] text-muted">{{ ultima?.lote ? 'Lote ' + ultima!.lote : 'Lote não informado' }}</span>
+                    <span class="mt-1 block truncate pr-6 font-mono text-[11px] text-muted">@if (loteInformado(ultima?.lote); as lote) { Lote {{ lote }} } @else { Lote não informado }</span>
                   </header>
 
                   <p class="text-sm">
@@ -113,6 +113,11 @@
                     <button type="button" class="btn-icon" (click)="modoForm.set({ tipo: 'editar', vacina: dose })" title="Editar dose" aria-label="Editar dose"><svg lucidePencil [size]="17"></svg></button>
                     <button type="button" class="btn-icon-danger" (click)="excluir(dose)" title="Excluir dose" aria-label="Excluir dose"><svg lucideTrash [size]="17"></svg></button>
                   </div>
+                } @else if (ultima) {
+                  <div class="mt-4 flex items-center justify-end gap-1">
+                    <button type="button" class="btn-icon" (click)="modoForm.set({ tipo: 'editar', vacina: ultima })" title="Editar dose" aria-label="Editar dose"><svg lucidePencil [size]="17"></svg></button>
+                    <button type="button" class="btn-icon-danger" (click)="excluir(ultima)" title="Excluir dose" aria-label="Excluir dose"><svg lucideTrash [size]="17"></svg></button>
+                  </div>
                 }
 
                 @if (anteriores.length) {
@@ -127,7 +132,7 @@
                         @let st = statusDaDose(dose);
                         <li class="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-sm">
                           <span class="flex min-w-36 items-center gap-2 tabular-nums"><svg lucideCalendarCheck [size]="16" class="text-muted"></svg> {{ formatarData(dose.dataAplicacao) }}</span>
-                          @if (dose.lote) { <span class="flex items-center gap-2 font-mono text-xs text-muted"><svg lucideBarcode [size]="16"></svg> {{ dose.lote }}</span> }
+                          @if (loteInformado(dose.lote); as lote) { <span class="flex items-center gap-2 font-mono text-xs text-muted"><svg lucideBarcode [size]="16"></svg> {{ lote }}</span> }
                           <span class="flex-1"></span>
                           <span [class]="st.classe">{{ st.label }}{{ dose.statusReforco === 'CONCLUIDO' && dose.dataConclusaoReforco ? ' em ' + formatarData(dose.dataConclusaoReforco) : '' }}</span>
                           <span class="flex">

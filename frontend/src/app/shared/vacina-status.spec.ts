@@ -1,5 +1,5 @@
 import { Vacina } from '../core/models';
-import { statusDaDose, statusDoGrupo } from './vacina-status';
+import { loteInformado, statusDaDose, statusDoGrupo } from './vacina-status';
 
 const base: Vacina = {
   id: 1, nomeVacina: 'V10', dataAplicacao: '2025-01-01', dataReforco: null, dataConclusaoReforco: null,
@@ -18,5 +18,18 @@ describe('vacina-status', () => {
     expect(statusDaDose({ ...base, statusReforco: 'CONCLUIDO' }).classe).toBe('badge-success');
     expect(statusDaDose({ ...base, statusReforco: 'PENDENTE', dataReforco: '2000-01-01' }).label).toBe('Reforço atrasado');
     expect(statusDaDose({ ...base, statusReforco: 'PENDENTE', dataReforco: '2999-01-01' }).label).toBe('Reforço agendado');
+  });
+});
+
+describe('loteInformado', () => {
+  it('trata vazio e o "Não Informado" do backend como sem lote', () => {
+    expect(loteInformado(null)).toBeNull();
+    expect(loteInformado('  ')).toBeNull();
+    expect(loteInformado('Não Informado')).toBeNull();
+    expect(loteInformado('nao informado')).toBeNull();
+  });
+
+  it('devolve o lote real sem espaços', () => {
+    expect(loteInformado(' QA-001 ')).toBe('QA-001');
   });
 });

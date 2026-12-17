@@ -21,7 +21,7 @@ function senhasIguais(grupo: AbstractControl): ValidationErrors | null {
         <span class="grid size-16 place-items-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-2xl font-extrabold text-white shadow-soft">{{ inicial() }}</span>
         <div class="min-w-0">
           <h1 class="truncate text-3xl font-extrabold tracking-tight">Meu perfil</h1>
-          <p class="truncate text-muted">{{ auth.usuario()?.email }}</p>
+          <p class="truncate text-muted">{{ auth.ehDemo() ? 'Conta de demonstração' : auth.usuario()?.email }}</p>
         </div>
       </div>
 
