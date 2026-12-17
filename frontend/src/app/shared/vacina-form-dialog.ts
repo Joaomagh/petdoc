@@ -9,6 +9,7 @@ import { PetsService } from '../core/pets.service';
 import { ToastService } from '../core/toast.service';
 import { AutofocusDirective } from './autofocus.directive';
 import { Modal } from './modal';
+import { loteInformado } from './vacina-status';
 
 /** Como o formulário foi aberto: nova vacina, edição de uma dose ou registro do reforço de uma dose. */
 export type VacinaFormModo =
@@ -250,7 +251,7 @@ export class VacinaFormDialog {
       nomeCustomizado: vacina?.nomeCustomizado ?? '',
       dataAplicacao: modo.tipo === 'editar' ? modo.vacina.dataAplicacao : modo.tipo === 'reforco' ? this.hoje : '',
       dataReforco: modo.tipo === 'editar' ? (modo.vacina.dataReforco ?? '') : '',
-      lote: modo.tipo === 'editar' ? (modo.vacina.lote ?? '') : '',
+      lote: modo.tipo === 'editar' ? (loteInformado(modo.vacina.lote) ?? '') : '',
     });
   }
 

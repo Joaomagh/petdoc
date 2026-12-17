@@ -22,7 +22,7 @@ import { PetDetalhes, Vacina, VacinaGrupo } from '../../core/models';
 import { PetsService } from '../../core/pets.service';
 import { ToastService } from '../../core/toast.service';
 import { PetAvatar } from '../../shared/pet-avatar';
-import { statusDaDose, statusDoGrupo } from '../../shared/vacina-status';
+import { loteInformado, statusDaDose, statusDoGrupo } from '../../shared/vacina-status';
 import { VacinaFormDialog, VacinaFormModo } from '../../shared/vacina-form-dialog';
 
 type Estado = { tipo: 'carregando' } | { tipo: 'erro' } | { tipo: 'ok'; dados: PetDetalhes };
@@ -88,6 +88,7 @@ export class PetDetail {
   protected readonly descreverPrazo = descreverPrazo;
   protected readonly statusDoGrupo = statusDoGrupo;
   protected readonly statusDaDose = statusDaDose;
+  protected readonly loteInformado = loteInformado;
 
   /** Carimbo da carteirinha: mesma cor do status, no estilo de tinta. */
   protected carimbo(status: VacinaGrupo['statusGrupo']): string {
@@ -116,8 +117,10 @@ export class PetDetail {
     return String(id).padStart(6, '0');
   }
 
+  /** Doses além da que aparece na linha principal (a mais recente). */
   protected dosesAnteriores(grupo: VacinaGrupo): Vacina[] {
-    return grupo.proximaDose ? grupo.doses.filter((d) => d.id !== grupo.proximaDose!.id) : grupo.doses;
+    const ultima = this.ultimaDose(grupo);
+    return ultima ? grupo.doses.filter((d) => d.id !== ultima.id) : grupo.doses;
   }
 
   protected alternar(chave: string): void {
