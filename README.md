@@ -89,6 +89,13 @@ cd backend && ./mvnw verify          # testes + cobertura mínima (JaCoCo)
 cd frontend && npx ng test --watch=false
 ```
 
+**Ponta a ponta (Playwright):** a pasta `e2e/` testa o app completo no navegador: conta demo, histórico e carteira em PDF, cadastro de tutor → pet → vacina, login inválido, rota protegida e 404 (desktop e celular). Na CI, o job **E2E** sobe a imagem Docker com um Postgres e roda tudo a cada PR. Para rodar com o app em `localhost:8080`:
+
+```bash
+cd e2e && npm ci && npx playwright install chromium
+npx playwright test                  # ou E2E_BASE_URL=https://... para outro endereço
+```
+
 ### Variáveis de ambiente
 
 | Variável | Padrão | Descrição |
@@ -154,7 +161,7 @@ O workflow **Deploy** já existe, mas fica desligado (aparece como *skipped*) at
 
 - [x] Prints e GIF do fluxo principal
 - [ ] Ligar o deploy automático pelo GitHub Actions
-- [ ] Testes end-to-end com Playwright no CI
+- [x] Testes end-to-end com Playwright no CI
 - [ ] Domínio próprio no lugar do sslip.io
 - [ ] Envio real dos lembretes por e-mail em produção (SendGrid)
 
