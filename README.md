@@ -166,6 +166,6 @@ A `OCI_SSH_KEY` é uma chave **só de deploy**, sem uso pessoal. Na VM ela fica 
 
 O PetDoc nasceu como projeto em equipe no repositório [bmatox/petdoc-app](https://github.com/bmatox/petdoc-app), com Vue.js no frontend. Este repositório mantém todo o histórico de commits do time e continua o projeto com um frontend novo em Angular e deploy na Oracle Cloud, com autorização dos integrantes.
 
-**Equipe original:** Bruno Matos ([@bmatox](https://github.com/bmatox)), João Pedro Rego Magalhães ([@Joaomagh](https://github.com/Joaomagh)), Cauã Melo e Infernape333.
+**Equipe original:** Bruno Matos ([@bmatox](https://github.com/bmatox)) e João Pedro Rego Magalhães ([@Joaomagh](https://github.com/Joaomagh)).
 
 Imagens de pets herdadas do projeto original. Ícones: [Lucide](https://lucide.dev) (licença ISC).
