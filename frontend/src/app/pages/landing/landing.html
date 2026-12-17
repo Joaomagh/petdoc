@@ -9,6 +9,7 @@
     <nav class="flex items-center gap-2">
       <a href="#recursos" class="btn-ghost hidden sm:inline-flex">Recursos</a>
       <a href="#como-funciona" class="btn-ghost hidden sm:inline-flex">Como funciona</a>
+      <a href="#por-baixo-do-capo" class="btn-ghost hidden md:inline-flex">Tecnologia</a>
       @if (auth.logado()) {
         <a routerLink="/dashboard" class="btn-primary">Ir para o painel <svg lucideArrowRight [size]="16"></svg></a>
       } @else {
@@ -71,17 +72,16 @@
         </div>
       </div>
 
-      <div class="animate-fade-up absolute -right-2 bottom-24 w-60 rounded-2xl bg-white/95 p-4 shadow-lift ring-1 ring-slate-900/5 backdrop-blur sm:-right-6 [animation-delay:300ms]">
-        <div class="flex items-center gap-3">
-          <span class="grid size-11 place-items-center rounded-xl bg-violet-50 text-violet-600"><svg lucideCat [size]="24"></svg></span>
-          <div>
-            <p class="font-bold">Mel</p>
-            <p class="text-xs text-muted">Siamês · 1 ano</p>
-          </div>
+      <div class="animate-fade-up absolute -right-2 bottom-24 w-64 rounded-xl bg-papel p-3 shadow-lift ring-1 ring-pauta sm:-right-6 [animation-delay:300ms]">
+        <div class="selo rotate-[-1.5deg] text-ink">
+          <span class="block font-mono text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">Mia · Siamês</span>
+          <p class="font-bold">Antirrábica</p>
+          <span class="block font-mono text-[11px] text-muted">Lote RB-2291</span>
         </div>
-        <p class="mt-3 flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">
-          <svg lucideTriangleExclamationPoint [size]="14"></svg> Antirrábica atrasada
-        </p>
+        <div class="mt-3 flex items-center justify-between px-1">
+          <span class="text-xs text-muted">Reforço: 03/11</span>
+          <span class="carimbo-danger">Atrasada</span>
+        </div>
       </div>
 
       <div class="animate-fade-up absolute bottom-6 left-6 flex items-center gap-3 rounded-2xl bg-white/95 py-3 pr-4 pl-3 shadow-lift ring-1 ring-slate-900/5 backdrop-blur lg:left-16 [animation-delay:450ms]">
@@ -150,8 +150,34 @@
   </div>
 </section>
 
+<!-- Por baixo do capô -->
+<section id="por-baixo-do-capo" class="scroll-mt-10 bg-ink py-24 text-white">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <div class="max-w-2xl">
+        <p class="font-mono text-xs font-semibold tracking-[0.2em] text-brand-300 uppercase">Por baixo do capô</p>
+        <h2 class="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Um sistema completo, do banco ao deploy</h2>
+        <p class="mt-4 text-slate-300">Projeto full stack em Java: API REST com Spring Boot, front em Angular e entrega contínua para a nuvem.</p>
+      </div>
+      <a href="https://github.com/Joaomagh/petdoc" target="_blank" rel="noopener" class="btn shrink-0 bg-white text-ink hover:bg-slate-100">
+        <app-github-icon [size]="18" /> Ver o código
+      </a>
+    </div>
+
+    <dl class="mt-14 grid gap-px overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/10 sm:grid-cols-2 lg:grid-cols-3">
+      @for (item of tecnologia; track item.area) {
+        <div class="bg-ink p-6">
+          <dt class="font-mono text-[11px] font-semibold tracking-[0.16em] text-brand-300 uppercase">{{ item.area }}</dt>
+          <dd class="mt-2 font-semibold">{{ item.titulo }}</dd>
+          <dd class="mt-1 text-sm leading-relaxed text-slate-400">{{ item.texto }}</dd>
+        </div>
+      }
+    </dl>
+  </div>
+</section>
+
 <!-- CTA final -->
-<section class="bg-white px-4 pb-24 sm:px-6">
+<section class="bg-white px-4 py-24 sm:px-6">
   <div class="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-brand-700 px-6 py-16 text-center sm:px-16">
     <div class="pointer-events-none absolute -top-20 -right-20 size-72 rounded-full bg-brand-500/40 blur-3xl"></div>
     <div class="pointer-events-none absolute -bottom-24 -left-10 size-72 rounded-full bg-sun-400/25 blur-3xl"></div>

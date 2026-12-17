@@ -4,9 +4,7 @@ import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
   LucideBarcode,
-  LucideCake,
   LucideCalendarCheck,
-  LucideCalendarClock,
   LucideChevronDown,
   LucideCircleCheck,
   LucideFileDown,
@@ -14,7 +12,6 @@ import {
   LucidePencil,
   LucidePlus,
   LucideSyringe,
-  LucideTag,
   LucideTrash,
 } from '@lucide/angular';
 import { catchError, map, merge, of, startWith, Subject, switchMap } from 'rxjs';
@@ -34,8 +31,8 @@ type Estado = { tipo: 'carregando' } | { tipo: 'erro' } | { tipo: 'ok'; dados: P
   selector: 'app-pet-detail',
   imports: [
     RouterLink, PetAvatar, VacinaFormDialog,
-    LucideArrowLeft, LucideFileDown, LucideLoaderCircle, LucidePlus, LucideSyringe, LucideTag, LucideCake,
-    LucideCalendarCheck, LucideCalendarClock, LucideBarcode, LucidePencil, LucideTrash, LucideChevronDown, LucideCircleCheck,
+    LucideArrowLeft, LucideFileDown, LucideLoaderCircle, LucidePlus, LucideSyringe,
+    LucideCalendarCheck, LucideBarcode, LucidePencil, LucideTrash, LucideChevronDown, LucideCircleCheck,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pet-detail.html',
@@ -91,6 +88,33 @@ export class PetDetail {
   protected readonly descreverPrazo = descreverPrazo;
   protected readonly statusDoGrupo = statusDoGrupo;
   protected readonly statusDaDose = statusDaDose;
+
+  /** Carimbo da carteirinha: mesma cor do status, no estilo de tinta. */
+  protected carimbo(status: VacinaGrupo['statusGrupo']): string {
+    // Nomes literais: o Tailwind só gera as classes que encontra escritas no código.
+    switch (status) {
+      case 'REFORCO_ATRASADO': return 'carimbo-danger';
+      case 'REGISTRAR_HOJE': return 'carimbo-warning';
+      case 'REFORCO_AGENDADO': return 'carimbo-info';
+      case 'HISTORICO_EM_DIA': return 'carimbo-success';
+      default: return 'carimbo-neutral';
+    }
+  }
+
+  /** Dose mais recente do grupo, para preencher a linha da carteirinha. */
+  protected ultimaDose(grupo: VacinaGrupo): Vacina | null {
+    if (grupo.proximaDose) return grupo.proximaDose;
+    return [...grupo.doses].sort((a, b) => b.dataAplicacao.localeCompare(a.dataAplicacao))[0] ?? null;
+  }
+
+  /** Inclinação de cada etiqueta, alternada, como se colada à mão. */
+  protected inclinacao(indice: number): string {
+    return ['-1.2deg', '0.8deg', '-0.4deg', '1.1deg'][indice % 4];
+  }
+
+  protected numeroRegistro(id: number): string {
+    return String(id).padStart(6, '0');
+  }
 
   protected dosesAnteriores(grupo: VacinaGrupo): Vacina[] {
     return grupo.proximaDose ? grupo.doses.filter((d) => d.id !== grupo.proximaDose!.id) : grupo.doses;
