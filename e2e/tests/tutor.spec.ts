@@ -18,13 +18,11 @@ test('tutor cria conta, entra, cadastra pet e registra vacina', async ({ page })
   await page.getByLabel('Senha', { exact: true }).fill(senha);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
-  // Painel vazio
-  await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByText('Nenhum pet por aqui ainda')).toBeVisible();
-
-  // Novo pet
-  await page.getByRole('button', { name: /Cadastrar meu primeiro pet/i }).click();
+  // Primeiro acesso: boas-vindas e o formulário de pet já abre sozinho
+  await expect(page).toHaveURL(/\/dashboard\?onboarding=primeiro-pet$/);
+  await expect(page.getByText('Conta criada! Vamos cadastrar seu primeiro pet?')).toBeVisible();
   const dialogoPet = page.getByRole('dialog');
+  await expect(dialogoPet).toBeVisible();
   await dialogoPet.getByLabel('Nome').fill('Bolinha');
   await dialogoPet.getByText('Gato', { exact: true }).click();
   await dialogoPet.getByLabel('Data de nascimento').fill('2024-03-10');
