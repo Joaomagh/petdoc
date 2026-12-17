@@ -141,26 +141,23 @@ docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 
 O app responde em `https://<DOMAIN>` e a saúde em `https://<DOMAIN>/actuator/health`.
 
-### Atualizações
+### Deploy automático
 
-Hoje o deploy é **manual**: depois de um merge na `main`, rode na VM:
+A cada merge na `main` com o CI verde, o workflow **Deploy** entra na VM por SSH, roda [`deploy/deploy.sh`](deploy/deploy.sh) (atualiza o código em `/opt/petdoc`, reconstrói a imagem, recria os containers e limpa o cache de build antigo) e confere se `/actuator/health` responde `UP`. Também dá para disparar à mão pela aba *Actions*.
 
-```bash
-bash /opt/petdoc/deploy/deploy.sh
-```
+Configuração em *Settings → Secrets and variables → Actions*:
 
-O script atualiza o código em `/opt/petdoc`, reconstrói a imagem, recria os containers e limpa o cache de build antigo.
+- secrets `OCI_HOST`, `OCI_USER` (`ubuntu`) e `OCI_SSH_KEY`;
+- variables `DEPLOY_ENABLED=true` e `APP_URL=https://<DOMAIN>`.
 
-### Deploy automático (opcional)
-
-O workflow **Deploy** já existe, mas fica desligado (aparece como *skipped*) até a configuração abaixo. Em *Settings → Secrets and variables → Actions* do GitHub, cadastre os secrets `OCI_HOST`, `OCI_USER` (`ubuntu`) e `OCI_SSH_KEY` (chave privada), e as variables `DEPLOY_ENABLED=true` e `APP_URL=https://<DOMAIN>`. A cada merge na `main` com o CI verde, o workflow **Deploy** roda `deploy/deploy.sh` na VM (atualiza o código em `/opt/petdoc` e recria os containers).
+A `OCI_SSH_KEY` é uma chave **só de deploy**, sem uso pessoal. Na VM ela fica travada em `authorized_keys` com `command="bash /opt/petdoc/deploy/deploy.sh",no-pty,...`: mesmo que vaze, só consegue rodar o deploy. Para atualizar à mão, rode o mesmo script na VM.
 
 > A conta é Pay As You Go: os recursos Always Free continuam gratuitos, mas mantenha o alerta de orçamento (Billing → Budgets) e não crie máquinas além do limite grátis.
 
 ## Próximos passos
 
 - [x] Prints e GIF do fluxo principal
-- [ ] Ligar o deploy automático pelo GitHub Actions
+- [x] Ligar o deploy automático pelo GitHub Actions
 - [x] Testes end-to-end com Playwright no CI
 - [ ] Domínio próprio no lugar do sslip.io
 - [ ] Envio real dos lembretes por e-mail em produção (SendGrid)
