@@ -24,7 +24,17 @@ O **PetDoc** ajuda tutores a manter a vacinação de cães e gatos em dia: cadas
 
 ## Prints
 
-> _Adicionar capturas da landing, do dashboard e do histórico de vacinas do pet em `docs/prints/`._
+![Fluxo: landing, conta demo, painel e histórico do pet](docs/prints/fluxo.gif)
+
+| Landing | Painel |
+|---|---|
+| ![Landing](docs/prints/landing.png) | ![Painel com indicadores e pets](docs/prints/dashboard.png) |
+
+| Histórico de vacinas do pet | Celular |
+|---|---|
+| ![Histórico de vacinas do Thor](docs/prints/historico-pet.png) | <img src="docs/prints/dashboard-mobile.png" alt="Painel no celular" width="260"> |
+
+_Capturas da [demo no ar](https://petdoc.138-2-243-253.sslip.io), usando a conta de demonstração._
 
 ## Stack
 
@@ -142,7 +152,7 @@ O workflow **Deploy** já existe, mas fica desligado (aparece como *skipped*) at
 
 ## Próximos passos
 
-- [ ] Prints e GIF do fluxo principal (landing → demo → dashboard → carteira em PDF)
+- [x] Prints e GIF do fluxo principal
 - [ ] Ligar o deploy automático pelo GitHub Actions
 - [ ] Testes end-to-end com Playwright no CI
 - [ ] Domínio próprio no lugar do sslip.io
