@@ -74,3 +74,7 @@ PetDoc started as a team project at [bmatox/petdoc-app](https://github.com/bmato
 **Original team:** Bruno Matos ([@bmatox](https://github.com/bmatox)) and João Pedro Rego Magalhães ([@Joaomagh](https://github.com/Joaomagh)).
 
 Pet images come from the original project. Icons: [Lucide](https://lucide.dev) (ISC license).
+
+## License
+
+[MIT](LICENSE), by Bruno Matos and João Pedro Rego Magalhães.
